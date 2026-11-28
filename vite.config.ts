@@ -43,6 +43,7 @@ function offline(): Plugin {
 // base './' : la carpeta dist/ funciona en cualquier ruta del servidor, sin configurar nada.
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) },
   plugins: [preact(), offline()],
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
   optimizeDeps: { exclude: ['manifold-3d'] },

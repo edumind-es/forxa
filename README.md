@@ -1,5 +1,7 @@
 # Forxa
 
+**Pruébala: <https://forxa.edumind.es>** · [Cómo colaborar](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Informe de precisión](docs/AUDITORIA_2026-11-28.md)
+
 Diseño para impresora 3D y cortadora láser pensado para el aula (desde 3.º de Primaria).
 Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
 
@@ -46,6 +48,8 @@ Las medidas por defecto de las máquinas (220 × 220 × 250 mm y 500 × 390 mm) 
 
 Código: AGPL-3.0-or-later o EUPL-1.2, a tu elección (ver `LICENSE`, `NOTICE` y `TRADEMARKS.md`).
 Librerías y fuentes incluidas (MIT, Apache-2.0 y SIL OFL 1.1): `public/licencias.txt`.
-Mientras no haya repositorio público, el código se facilita escribiendo a contacto@edumind.es.
+La marca EDUmind® no se cede con el código: ver `TRADEMARKS.md`.
+
+Por Luis Vilela Acuña — maestro de Educación Física.
 
 EDUMIND® · LUIS VILELA ACUÑA

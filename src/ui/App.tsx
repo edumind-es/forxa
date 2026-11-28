@@ -10,6 +10,7 @@ import {
 import { ChallengeCard, ChallengePicker, download, ExportDialog, safeName, SettingsDialog, StampDialog } from './Dialogs';
 import { importSvg } from './importSvg';
 import { Editor } from './Editor';
+import { Footer } from './Footer';
 import { Icon } from './Icons';
 import { Preview } from './Preview';
 import { Props } from './Props';
@@ -151,6 +152,7 @@ export function App() {
       <div class="side">
         <Preview />
         <Props />
+        <Footer />
       </div>
 
       {dialog === 'export' && <ExportDialog name={name} setName={setName} onClose={() => setDialog(null)} />}

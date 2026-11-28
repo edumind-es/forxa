@@ -18,6 +18,11 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// El botón «Actualizar app» del pie pide que la versión nueva entre ya, sin esperar a cerrar pestañas.
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 const cached = (req) => caches.match(req, { ignoreSearch: true });
 
 self.addEventListener('fetch', (e) => {

@@ -130,7 +130,7 @@ con el corte ya corregido, la holgura que salga será la real.
 
 Igual que el resto de apps EDUmind: `LICENSE` (elección entre AGPL-3.0-or-later y EUPL-1.2), `NOTICE`,
 `COPYRIGHT`, `AUTHORS`, `TRADEMARKS.md`, `SECURITY.md` y `CONTRIBUTING.md`. Titular y contacto únicos:
-Luis Vilela Acuña, contacto@edumind.es. Mientras no haya repositorio público, el código se facilita a quien
-lo pida (AGPL, artículo 13). Pendiente del autor: subir el paquete a Safe Creative.
+Luis Vilela Acuña, contacto@edumind.es. El código está en <https://github.com/edumind-es/forxa>.
+Pendiente del autor: subir el paquete a Safe Creative.
 
 EDUMIND® · LUIS VILELA ACUÑA

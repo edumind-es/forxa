@@ -1,0 +1,309 @@
+/*
+ * Copia de @edumind/footer v1.2.1 (EDUmindFooter.css) para Forxa. No editar aquí el diseño del pie:
+ * los cambios van al paquete oficial y se vuelven a copiar.
+ *
+ * EDUmindFooter.css — Sistema de diseño EDUmind
+ * Compatible con Modo Dark y Modo Light
+ * Variables CSS alineadas con el style guide EDUmind
+ */
+
+/* ── Variables locales con fallbacks del sistema EDUmind ── */
+.edumind-footer {
+  /* Modo Light por defecto */
+  --ef-bg:           var(--footer-bg, #f8f9fa);
+  --ef-border:       var(--footer-border, rgba(15, 23, 42, 0.08));
+  --ef-text:         var(--footer-text, #64748b);
+  --ef-text-strong:  var(--footer-text-strong, #334155);
+  --ef-link:         var(--footer-link, #3b82f6);
+  --ef-link-hover:   var(--footer-link-hover, #2563eb);
+  --ef-support:      var(--mundo-fisico, #10b981);
+  --ef-badge-bg:     var(--footer-badge-bg, #e2e8f0);
+  --ef-badge-text:   var(--footer-badge-text, #475569);
+  --ef-radius:       6px;
+  --ef-transition:   0.2s ease;
+
+  /* Layout */
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem 2rem;
+
+  /* Visual */
+  background-color: var(--ef-bg);
+  border-top: 1px solid var(--ef-border);
+  color: var(--ef-text);
+  font-family: 'DM Sans', 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  transition: background-color var(--ef-transition), border-color var(--ef-transition);
+}
+
+/* (Forxa no tiene tema oscuro: aquí se ha quitado el modo oscuro automático del original.) */
+
+/* Soporte explícito para clase .dark o data-theme="dark" */
+.dark .edumind-footer,
+[data-theme="dark"] .edumind-footer {
+  --ef-bg:          #171b26;
+  --ef-border:      #2a3050;
+  --ef-text:        #7a8099;
+  --ef-text-strong: #e8eaf2;
+  --ef-link:        #4f8ef7;
+  --ef-link-hover:  #7ab3ff;
+  --ef-badge-bg:    #1e2333;
+  --ef-badge-text:  #9a9fbf;
+}
+
+/* ── Variante compact ── */
+.edumind-footer--compact {
+  padding: 0.75rem 1.5rem;
+  gap: 0.5rem;
+}
+
+.edumind-footer--compact .edumind-footer__social,
+.edumind-footer--compact .edumind-footer__trademark {
+  display: none;
+}
+
+/* ── Navegación ── */
+.edumind-footer__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.edumind-footer__nav-btn {
+  text-decoration: none;
+  color: var(--ef-link);
+  font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--ef-radius);
+  border: 1px solid var(--ef-border);
+  transition: color var(--ef-transition), background-color var(--ef-transition);
+}
+
+.edumind-footer__nav-btn:hover {
+  color: var(--ef-link-hover);
+  background-color: color-mix(in srgb, var(--ef-link) 8%, transparent);
+}
+
+.edumind-footer__nav-btn:focus-visible {
+  outline: 2px solid var(--ef-link);
+  outline-offset: 2px;
+}
+
+/* ── Bloque principal ── */
+.edumind-footer__main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+/* Info: nombre app + copyright + versión */
+.edumind-footer__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.edumind-footer__app-name {
+  margin: 0;
+  color: var(--ef-text-strong);
+  font-size: 0.9rem;
+}
+
+.edumind-footer__copyright {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.edumind-footer__license {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+}
+
+.edumind-footer__license a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.edumind-footer__version-inline {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ef-text);
+  display: flex;
+  gap: 0.35rem;
+}
+
+.edumind-footer__version-label {
+  opacity: 0.6;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.7rem;
+}
+
+/* Links legales y sociales */
+.edumind-footer__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+.edumind-footer__legal-links,
+.edumind-footer__social {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+
+.edumind-footer__legal-links a,
+.edumind-footer__social a {
+  text-decoration: none;
+  color: var(--ef-text);
+  transition: color var(--ef-transition);
+}
+
+.edumind-footer__legal-links a:hover,
+.edumind-footer__social a:hover {
+  color: var(--ef-link);
+}
+
+.edumind-footer__legal-links span[aria-hidden] {
+  color: var(--ef-border);
+  user-select: none;
+}
+
+.edumind-footer__support-link {
+  color: var(--ef-support) !important;
+  font-weight: 500;
+}
+
+/* ── Bloque marca registrada ── */
+.edumind-footer__trademark {
+  font-size: 0.75rem;
+  color: var(--ef-text);
+  opacity: 0.7;
+  border-top: 1px solid var(--ef-border);
+  padding-top: 0.6rem;
+}
+
+.edumind-footer__trademark p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.edumind-footer__trademark-link {
+  text-decoration: none;
+  color: inherit;
+  transition: color var(--ef-transition);
+}
+
+.edumind-footer__trademark-link:hover {
+  color: var(--ef-link);
+}
+
+/* ── Meta: badge versión + acciones ── */
+.edumind-footer__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.edumind-footer__version-badge {
+  background-color: var(--ef-badge-bg);
+  color: var(--ef-badge-text);
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--ef-radius);
+  font-size: 0.75rem;
+  font-family: 'DM Mono', 'JetBrains Mono', monospace;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.edumind-footer__action-link {
+  text-decoration: none;
+  color: var(--ef-link);
+  font-size: 0.8rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--ef-radius);
+  transition: color var(--ef-transition), background-color var(--ef-transition);
+  white-space: nowrap;
+}
+
+.edumind-footer__action-link:hover {
+  color: var(--ef-link-hover);
+  background-color: color-mix(in srgb, var(--ef-link) 8%, transparent);
+}
+
+.edumind-footer__action-link:focus-visible {
+  outline: 2px solid var(--ef-link);
+  outline-offset: 2px;
+}
+
+/* ── Accesibilidad ── */
+@media (prefers-reduced-motion: reduce) {
+  .edumind-footer,
+  .edumind-footer__nav-btn,
+  .edumind-footer__action-link,
+  .edumind-footer__legal-links a,
+  .edumind-footer__social a {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: high) {
+  .edumind-footer {
+    border-top-width: 2px;
+  }
+  .edumind-footer__nav-btn:focus-visible,
+  .edumind-footer__action-link:focus-visible {
+    outline-width: 3px;
+  }
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .edumind-footer {
+    padding: 1rem 1.25rem;
+  }
+
+  .edumind-footer__main {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .edumind-footer__links {
+    align-items: flex-start;
+  }
+
+  .edumind-footer__meta {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .edumind-footer {
+    padding: 0.875rem 1rem;
+    font-size: 0.8rem;
+  }
+
+  .edumind-footer__legal-links,
+  .edumind-footer__social {
+    gap: 0.35rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* ── Ajustes de Forxa: el pie vive al final del panel lateral ── */
+.side > .edumind-footer { border: 1px solid var(--ef-border); border-radius: var(--radius); padding: 0.9rem 1rem; }
+.side > .edumind-footer .edumind-footer__main { flex-direction: column; gap: 0.6rem; }
+.side > .edumind-footer a { overflow-wrap: anywhere; }
+@media (max-width: 1000px) { .side > .edumind-footer { grid-column: 1 / -1; } }

@@ -6,6 +6,7 @@ import { pathData } from '../core/shapes';
 import { stampContours, stamps } from '../stamps';
 import { num, t } from '../i18n';
 import { addCalibration, addPath, built, canExport, checkpoint, doc, exportCount, patchDoc } from '../state';
+import { REPO_URL } from './Footer';
 import { Icon } from './Icons';
 
 export function Dialog(p: { title: string; onClose: () => void; children: ComponentChildren }) {
@@ -133,7 +134,7 @@ export function SettingsDialog(p: { onClose: () => void }) {
         {t('settings.license')}{' '}
         <a href="./licencias.txt" target="_blank" rel="noopener">{t('settings.thirdParty')}</a>
         {' · '}
-        <a href="https://github.com/edumind-es" target="_blank" rel="noopener noreferrer">{t('settings.source')}</a>
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer">{t('settings.source')}</a>
       </p>
       <p class="brand-line">EDUMIND® · LUIS VILELA ACUÑA</p>
     </Dialog>

@@ -9,11 +9,11 @@ Este documento solo informa de que **EDUmind®** es una marca registrada en la O
 En la práctica:
 
 - **Usar el proyecto tal cual**, aunque lleve el nombre EDUmind en la interfaz, en el pie o en los documentos, está permitido sin pedir nada.
-- **Decir de dónde viene** («basado en Forxa, de EDUmind», «una bifurcación de Forxa») está permitido y es bienvenido.
+- **Decir de dónde viene** («basado en Forxa, de EDUmind», «una bifurcación de edumind-es/forxa») está permitido y es bienvenido.
 - **Conservar los avisos de autoría y licencia**, incluido el pie con el nombre del autor, es lo que piden las licencias.
 - Lo único que se reserva es **presentar una versión modificada como si fuera la oficial de EDUmind** o dar a entender un respaldo que no existe. Si publicas tu propia versión modificada como servicio, ponle un nombre que la distinga.
 
-Para cualquier duda sobre la marca: escribe a contacto@edumind.es.
+Para cualquier duda sobre la marca: abre una incidencia en el repositorio.
 
 ## English
 
@@ -24,6 +24,6 @@ This document only states that **EDUmind®** is a trademark registered with the 
 In practice:
 
 - **Using the project as is**, even with the EDUmind name in the interface, footer or documents, is allowed without asking.
-- **Saying where it comes from** ("based on Forxa, by EDUmind", "a fork of Forxa") is allowed and welcome.
+- **Saying where it comes from** ("based on Forxa, by EDUmind", "a fork of edumind-es/forxa") is allowed and welcome.
 - **Keeping the authorship and license notices**, including the footer with the author's name, is what the licenses require.
 - The only thing reserved is **presenting a modified version as the official EDUmind one** or implying an endorsement that does not exist. If you publish your own modified version as a service, give it a distinguishing name.

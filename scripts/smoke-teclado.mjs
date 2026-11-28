@@ -50,6 +50,13 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   check(await page.getByText(/Gasta como mucho .* cm³/).count() === 1, 'dice cuánto material gasta');
+  // Pie oficial de EDUmind: autoría, licencia y enlace al código
+  const pie = page.locator('footer.edumind-footer');
+  check(await pie.count() === 1 && /EDUmind® por\s*Luis Vilela Acuña/.test(await pie.innerText()), 'el pie oficial de EDUmind muestra la autoría');
+  check(await pie.getByRole('link', { name: 'Código fuente en GitHub' }).getAttribute('href') === 'https://github.com/edumind-es/forxa', 'y enlaza al repositorio');
+  check(/v\d+\.\d+\.\d+ · Beta/.test(await pie.innerText()), 'con la versión de la app');
+  await pie.scrollIntoViewIfNeeded();
+  await page.locator('.side').screenshot({ path: (process.argv[2] ?? '/tmp/forxa-smoke') + '/pie.png' });
   // Tablet en vertical: toda la paleta visible
   await page.setViewportSize({ width: 768, height: 1024 });
   const imp = await page.getByRole('button', { name: 'Traer dibujo' }).boundingBox();

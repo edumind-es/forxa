@@ -1,6 +1,6 @@
 {
   "name": "forxa",
-  "version": "0.1.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Diseño para impresora 3D y cortadora láser pensado para el aula",
   "license": "(AGPL-3.0-or-later OR EUPL-1.2)",

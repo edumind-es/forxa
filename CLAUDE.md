@@ -68,6 +68,13 @@ invierte al construir el sólido.
   en programas que respetan los mm y en los que suponen 96 ppp. No volver a coordenadas en mm.
 - `scripts/medir-importar.mjs` mide la fidelidad de «Traer dibujo». Informe y calibración: `docs/AUDITORIA_2026-11-28.md`.
 
+## Repositorio
+
+Público en <https://github.com/edumind-es/forxa>, rama `main` protegida: los cambios entran por rama + PR con el CI
+en verde (`.github/workflows/ci.yml`: pruebas + compilación; nunca despliega). `/var/www/forxa` es la fuente.
+El pie de la app (`src/ui/Footer.tsx` + `footer.css`) es el oficial de EDUmind portado a Preact desde
+`@edumind/footer`: su diseño no se toca aquí.
+
 ## Despliegue
 
 `npm run build` y servir `dist/` como estático en cualquier ruta (`base: './'`). El `.wasm` debe servirse

@@ -4,6 +4,8 @@
 
 **No abras un issue público.** Escribe a **contacto@edumind.es** con el asunto `[Seguridad]`.
 
+También puedes usar el aviso privado de GitHub: pestaña **Security → Report a vulnerability** de este repositorio.
+
 Incluye, en la medida en que puedas: qué has encontrado, cómo reproducirlo, qué impacto crees que tiene y en qué versión o URL lo has visto.
 
 ## Qué puedes esperar
