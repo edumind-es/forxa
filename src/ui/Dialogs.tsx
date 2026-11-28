@@ -4,14 +4,17 @@ import { challenges, progress } from '../challenges';
 import { laserSvg, solidStl } from '../core/exporters';
 import { pathData } from '../core/shapes';
 import { stampContours, stamps } from '../stamps';
-import { t } from '../i18n';
+import { num, t } from '../i18n';
 import { addPath, built, canExport, checkpoint, doc, exportCount, patchDoc } from '../state';
 import { Icon } from './Icons';
 
 export function Dialog(p: { title: string; onClose: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
+    // Al cerrar, el foco vuelve a donde estaba (si no, quien usa teclado se queda «perdido»).
+    const before = document.activeElement as HTMLElement | null;
     ref.current?.showModal();
+    return () => before?.focus?.();
   }, []);
   return (
     <dialog ref={ref} class="dialog" onClose={p.onClose} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); e.stopPropagation(); }} aria-labelledby="dlg-h">
@@ -44,6 +47,8 @@ export function ExportDialog(p: { name: string; setName: (n: string) => void; on
   const b = built.value;
   const mode = doc.value.mode;
   const ext = mode === 'print' ? 'stl' : 'svg';
+  const box = b.laser?.box;
+  const size = b.solid ? { w: num(b.solid.size[0]), d: num(b.solid.size[1]) } : { w: num(box ? box.x1 - box.x0 : 0), d: num(box ? box.y1 - box.y0 : 0) };
   const go = () => {
     const name = safeName(p.name, t('export.defaultName'));
     if (mode === 'print' && b.solid) download(`${name}.stl`, solidStl(b.solid), 'model/stl');
@@ -69,6 +74,7 @@ export function ExportDialog(p: { name: string; setName: (n: string) => void; on
               <span class="unit">.{ext}</span>
             </div>
           </div>
+          <p class="think"><Icon name="ruler" /> <span>{t('export.think', size)}</span></p>
           <button type="button" class="btn primary big" onClick={go}><Icon name="make" /> {t('export.download')}</button>
           <p class="hint" aria-live="polite">{done ? t('export.done') + ' ' : ''}{t(mode === 'print' ? 'export.nextPrint' : 'export.nextLaser')}</p>
         </>

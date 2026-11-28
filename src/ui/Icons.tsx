@@ -16,6 +16,7 @@ const paths: Record<string, JSX.Element> = {
   flag: <path d="M16 56V10M16 12h30l-7 10 7 10H16" />,
   gear: <><circle cx="32" cy="32" r="8" /><path d="M32 8v8M32 48v8M8 32h8M48 32h8M15 15l6 6M43 43l6 6M49 15l-6 6M21 43l-6 6" /></>,
   plus: <path d="M32 14v36M14 32h36" />,
+  ruler: <path d="M8 24h48v16H8ZM18 24v7M28 24v9M38 24v7M48 24v9" />,
   minus: <path d="M14 32h36" />,
   fit: <path d="M10 24V10h14M40 10h14v14M54 40v14H40M24 54H10V40" />,
   copy: <><rect x="20" y="20" width="34" height="34" rx="4" /><path d="M44 20V10H10v34h10" /></>,

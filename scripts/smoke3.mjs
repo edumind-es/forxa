@@ -5,15 +5,18 @@ import { chromium } from 'playwright';
 
 const out = process.argv[2] ?? '/tmp/forxa-smoke';
 mkdirSync(out, { recursive: true });
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4319', '--strictPort'], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+// Con FORXA_URL se prueba un sitio ya servido (producción, o un servidor local con las cabeceras reales);
+// sin ella, se sirve dist/ con `vite preview`.
+const base = process.env.FORXA_URL ?? 'http://localhost:4319/';
+const server = process.env.FORXA_URL ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4319', '--strictPort'], { stdio: 'ignore' });
+if (server) await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto('http://localhost:4319/');
+  await page.goto(base);
   const setField = async (label, value) => {
     const f = page.getByRole('textbox', { name: label, exact: true });
     await f.fill(String(value));
@@ -90,6 +93,6 @@ try {
   console.log(errors.join('\n'));
 } finally {
   await browser.close();
-  server.kill();
+  server?.kill();
 }
 process.exit(errors.length ? 1 : 0);

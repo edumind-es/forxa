@@ -14,19 +14,24 @@ writeFileSync(`${out}/prueba.svg`, `<svg xmlns="http://www.w3.org/2000/svg" widt
   <g transform="translate(400 0)"><circle cx="100" cy="200" r="100"/></g>
   <text x="10" y="20">hola</text>
 </svg>`);
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4319', '--strictPort'], { stdio: 'ignore' });
-await new Promise((r) => setTimeout(r, 2500));
+// Con FORXA_URL se prueba un sitio ya servido (producción, o un servidor local con las cabeceras reales);
+// sin ella, se sirve dist/ con `vite preview`.
+const base = process.env.FORXA_URL ?? 'http://localhost:4319/';
+const server = process.env.FORXA_URL ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', '4319', '--strictPort'], { stdio: 'ignore' });
+if (server) await new Promise((r) => setTimeout(r, 2500));
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const requests = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // Con la CSP de producción, el navegador anota que ha bloqueado el `onload` del SVG de prueba:
+  // es justo lo que se quiere, no un fallo.
+  page.on('console', (m) => m.type() === 'error' && !/inline event handler/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('request', (r) => requests.push(r.url()));
   const dialogs = [];
   page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
-  await page.goto('http://localhost:4319/');
+  await page.goto(base);
   const size = () => page.locator('.preview-size').textContent();
 
   // 1. Importar
@@ -72,6 +77,6 @@ try {
   console.log(errors.join('\n'));
 } finally {
   await browser.close();
-  server.kill();
+  server?.kill();
 }
 process.exit(errors.length ? 1 : 0);

@@ -17,6 +17,13 @@ type Gesture =
 
 const snap = (v: number, step = 0.5) => Math.round(v / step) * step;
 
+/** Cómo se anuncia una figura a quien usa lector de pantalla o teclado. */
+function shapeLabel(s: Shape): string {
+  const kind = s.joint?.type === 'socket' ? t('kind.socket') : s.joint?.type === 'notch' ? t('kind.foot') : t('kind.' + s.kind);
+  const name = s.kind === 'text' && s.text ? `${kind} «${s.text}»` : kind;
+  return t(s.hole ? 'canvas.shapeHole' : 'canvas.shape', { kind: name, w: num(s.w), h: num(s.h) });
+}
+
 export function Editor() {
   const svgRef = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
@@ -211,6 +218,11 @@ export function Editor() {
               key={s.id}
               transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}
               stroke-width={px(s.id === sel?.id ? 2.5 : 1.5)}
+              // Teclado: el tabulador recorre las figuras y las selecciona; las flechas las mueven.
+              tabIndex={0}
+              role="button"
+              aria-label={shapeLabel(s)}
+              onFocus={() => (selectedId.value = s.id)}
               onPointerDown={(e) => {
                 selectedId.value = s.id;
                 begin(e, { type: 'move', id: s.id, start: toMm(e), orig: s, moved: false });

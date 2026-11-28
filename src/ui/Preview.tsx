@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { pathData } from '../core/shapes';
 import { num, t } from '../i18n';
-import { built, checkpoint, doc } from '../state';
+import { built, checkpoint, doc, stale } from '../state';
 import { Icon } from './Icons';
 
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#f1f5f9', '#334155'];
+const COLORS: [string, string][] = [['#3b82f6', 'blue'], ['#10b981', 'green'], ['#f59e0b', 'orange'], ['#ec4899', 'pink'], ['#8b5cf6', 'purple'], ['#f1f5f9', 'white'], ['#334155', 'dark']];
 
 function Solid3D() {
   const host = useRef<HTMLDivElement>(null);
@@ -105,12 +105,13 @@ function Solid3D() {
     <>
       <div class="preview-3d" ref={host}>{failed && <p class="preview-msg">{t('preview.no3d')}</p>}</div>
       <div class="swatches" role="group" aria-label={t('preview.color')}>
-        {COLORS.map((c) => (
+        {COLORS.map(([c, name]) => (
           <button
             type="button"
             class={'swatch' + (c === color ? ' on' : '')}
             style={{ background: c }}
-            aria-label={`${t('preview.color')} ${c}`}
+            aria-label={`${t('preview.color')}: ${t('color.' + name)}`}
+            title={t('color.' + name)}
             aria-pressed={c === color}
             onClick={() => {
               checkpoint();
@@ -120,6 +121,7 @@ function Solid3D() {
         ))}
       </div>
       {solid && <p class="preview-size">{t('preview.size', { w: num(solid.size[0]), d: num(solid.size[1]), h: num(solid.size[2]) })}</p>}
+      {solid && <p class="preview-note">{t('preview.material', { v: num(solid.volume) })}</p>}
     </>
   );
 }
@@ -141,13 +143,14 @@ function Laser2D() {
       </div>
       <p class="legend"><span class="key cut" /> {t('preview.legendCut')} <span class="key engrave" /> {t('preview.legendEngrave')}</p>
       {b && <p class="preview-size">{t('preview.sizeLaser', { w: num(b.x1 - b.x0), d: num(b.y1 - b.y0) })}</p>}
+      {b && <p class="preview-note">{t('preview.board', { a: num(((b.x1 - b.x0) * (b.y1 - b.y0)) / 100) })}</p>}
     </>
   );
 }
 
 export function Preview() {
   return (
-    <section class="panel preview" aria-labelledby="preview-h">
+    <section class={'panel preview' + (stale.value ? ' stale' : '')} aria-labelledby="preview-h" aria-busy={stale.value}>
       <h2 id="preview-h">{t('preview.title')}</h2>
       {doc.value.mode === 'print' ? <Solid3D /> : <Laser2D />}
       <ul class="checks" aria-live="polite" aria-label={t('check.title')}>

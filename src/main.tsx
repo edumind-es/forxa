@@ -8,6 +8,7 @@ import opentype from 'opentype.js';
 import { render } from 'preact';
 import { initEngine } from './core/engine';
 import { setFont } from './core/shapes';
+import { t } from './i18n';
 import { ready } from './state';
 import './styles.css';
 import { App } from './ui/App';
@@ -22,6 +23,6 @@ Promise.all([
   () => (ready.value = true),
   (e) => {
     console.error(e);
-    document.getElementById('app')!.textContent = 'No se ha podido iniciar Forxa. Recarga la página.';
+    document.getElementById('app')!.textContent = t('app.failed');
   },
 );

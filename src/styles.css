@@ -162,12 +162,20 @@ h1, h2, h3, p { margin: 0; }
 .ch-text { font-size: 1.05rem; font-weight: 500; line-height: 1.4; }
 .ch-n { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 
+/* La vista previa se atenúa mientras espera a una pausa para ponerse al día */
+.preview.stale .preview-3d, .preview.stale .preview-laser { opacity: 0.55; }
+.preview-note { font-size: 0.85rem; color: var(--ink-2); }
+/* Pregunta para pensar antes de fabricar */
+.think { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--paper-2); font-size: 0.95rem; line-height: 1.35; }
+/* Las figuras reciben el foco del teclado: su selección ya se ve en el tablero */
+.canvas g:focus { outline: none; }
+
 /* Pantallas estrechas o en vertical: el panel pasa abajo y las figuras arriba en fila */
 @media (max-width: 1000px) {
   .app { grid-template: 'top' auto 'palette' auto 'stage' minmax(280px, 1fr) 'side' auto / minmax(0, 1fr); }
   .palette-sep { width: 1px; height: auto; margin: 0 2px; }
   .palette { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
-  .shape-btn { min-width: 84px; padding: 6px 4px; }
+  .shape-btn { flex: 1 1 0; min-width: 70px; padding: 6px 2px; }
   .shape-btn .icon { width: 28px; height: 28px; }
   .side { border-left: 0; border-top: 1px solid var(--line); max-height: 46vh; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
   .tools { margin-left: 0; }
