@@ -29,6 +29,11 @@ de Chromium ni permisos para instalarlas, ver `scripts/env.sh`.
 
 Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
 
+**`dist/` es producción** (nginx sirve esa carpeta en forxa.edumind.es): `npm run build` y `npm run smoke` publican.
+Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
+`FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
+(teclado, foco, avisos, tablet vertical) y `scripts/smoke-offline.mjs` (arranque sin conexión). Ver `docs/DESPLIEGUE.md`.
+
 ## Arquitectura
 
 - `src/core/` — sin interfaz, probado en `test/core.test.ts`:
@@ -37,9 +42,12 @@ Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
   - `joints.ts` encajes (pestaña/ranura de base, pie cruzado); las ranuras derivan de `doc.thickness` + `doc.fit`.
   - `exporters.ts` SVG láser (rojo = corte, negro = grabado), STL binario, proyecto JSON (validado al abrir).
   - `checks.ts` revisión antes de fabricar.
-- `src/state.ts` — señales (Preact signals). Llamar a `checkpoint()` ANTES de cada cambio para el deshacer.
+- `src/state.ts` — señales (Preact signals). `built` se calcula a partir de `buildDoc`: si el último cálculo fue
+  lento, espera a una pausa (`stale` avisa de que la vista previa va por detrás).
+   Llamar a `checkpoint()` ANTES de cada cambio para el deshacer.
   Los cambios de figuras pasan por `setShapes`/`patchShape`/`patchDoc`, que mantienen los encajes al día.
-- `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` vista 3D (three.js) y simulación láser;
+- `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` simulación láser y revisión; `Solid3D.tsx` vista 3D
+  (three.js, en carga diferida);
   `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
 - `src/stamps.ts` biblioteca de formas; `src/challenges.ts` retos guiados que se comprueban solos.
 
@@ -59,5 +67,7 @@ como `application/wasm`.
 - Medidas de máquina supuestas: impresora 220 × 220 × 250 mm, láser 500 × 390 mm (`src/core/types.ts`).
   Confirmar modelo exacto de la Creality y de la Mr Beam dreamcut [x].
 - Licencia: `package.json` dice AGPL-3.0-or-later como propuesta; falta confirmarla y añadir `LICENSE`.
+- Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
+  de `public/icons` salen de `scripts/iconos.mjs`.
 - Ideas siguientes: pieza de calibración de holgura, dos pestañas en piezas anchas, selección múltiple,
-  funcionamiento sin conexión (PWA), más retos. IA local: solo como módulo opcional, nunca requisito.
+  alinear/centrar, espejo, orden de las figuras, texto hundido en 3D, más retos. IA local: solo como módulo opcional, nunca requisito.

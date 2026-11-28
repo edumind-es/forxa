@@ -26,3 +26,9 @@ Promise.all([
     document.getElementById('app')!.textContent = t('app.failed');
   },
 );
+
+// Sin conexión: tras la primera visita, la app entera queda guardada en el dispositivo (solo sus propios
+// ficheros; ningún dato del alumnado). En desarrollo no se registra para no servir código viejo.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}

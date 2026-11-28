@@ -24,6 +24,16 @@ Nada de esto se aplica solo. Los pasos que tocan `/etc` los hace Luis o un scrip
 nginx sirve `dist/` directamente, así que **compilar es publicar**: `npm test && npm run build`. No hay más pasos.
 Los ficheros de `assets/` llevan una huella en el nombre y se cachean un año; `index.html` se revalida siempre.
 
+**Ojo:** `npm run build` escribe en `dist/`, que es producción. Para probar sin publicar, compilar en otra carpeta
+(`npx vite build --outDir /ruta/de/prueba`) y pasar las pruebas de humo contra ella con `FORXA_URL`.
+
+## Sin conexión
+
+Al compilar se genera `dist/sw.js` (plantilla en `src/sw.template.js`, lista de ficheros en `vite.config.ts`).
+Tras la primera visita la app funciona sin red y se puede instalar. Cada compilación tiene su propia versión
+guardada; la anterior se borra cuando se cierran las pestañas que la usaban. La portada se pide siempre a la
+red, así que con conexión la versión nueva se ve al recargar. Solo se guardan ficheros de la app, nunca diseños.
+
 ## Cabeceras (CSP)
 
 `deploy/forxa-security-headers.inc`. Para probar un cambio de CSP antes de instalarlo, servir `dist/` en local con

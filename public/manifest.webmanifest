@@ -1,0 +1,16 @@
+{
+  "name": "Forxa",
+  "short_name": "Forxa",
+  "description": "Dibuja, mide y fabrica con impresora 3D y cortadora láser.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fafbfc",
+  "theme_color": "#fafbfc",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
