@@ -102,21 +102,25 @@ export function patchShape(id: string, patch: Partial<Shape>) {
  * Añade una figura de contorno libre. `where: 'view'` la centra en la zona visible con el tamaño pedido;
  * `'asIs'` respeta la posición de los contornos (dibujo a mano).
  */
-export function addPath(contours: Pt[][], where: 'view' | 'asIs', size?: number): boolean {
+/** Devuelve 0 si no hay figura; si la hay, la escala aplicada (1 = tamaño original; menos = se ha reducido). */
+export function addPath(contours: Pt[][], where: 'view' | 'asIs', size?: number): number {
   let s = makePathShape(contours);
-  if (!s) return false;
+  if (!s) return 0;
+  let scale = 1;
   checkpoint();
   if (where === 'view') {
     const b = bed(doc.value);
     // Un archivo importado conserva su tamaño real, salvo que no quepa en la máquina.
     const k = size ? size / Math.max(s.w, s.h) : Math.min(1, (b.w * 0.8) / s.w, (b.d * 0.8) / s.h);
-    s = { ...s, w: +(s.w * k).toFixed(2), h: +(s.h * k).toFixed(2), x: Math.round(view.value.cx), y: Math.round(view.value.cy) };
+    // Sin redondear el tamaño: un dibujo importado conserva su medida exacta.
+    scale = k;
+    s = { ...s, w: +(s.w * k).toFixed(4), h: +(s.h * k).toFixed(4), x: Math.round(view.value.cx), y: Math.round(view.value.cy) };
     while (doc.value.shapes.some((o) => Math.abs(o.x - s!.x) < 1 && Math.abs(o.y - s!.y) < 1)) s = { ...s, x: s.x + 5, y: s.y + 5 };
   }
   setShapes([...doc.value.shapes, s]);
   selectedId.value = s.id;
   tool.value = 'select';
-  return true;
+  return scale;
 }
 
 export function addShape(kind: BasicKind) {

@@ -21,7 +21,10 @@ export interface LaserResult {
   cut: Pt[][];
   /** Zonas de grabado */
   engrave: Pt[][];
+  /** Lo que recorre la máquina (con la corrección del ancho de corte) */
   box: Box2 | null;
+  /** Lo que medirá la pieza terminada: las medidas del diseño */
+  nominal: Box2 | null;
   /** mm² de zonas demasiado finas en las piezas cortadas */
   thin: number;
   pieces: number;
@@ -32,8 +35,10 @@ export interface LaserResult {
 export interface SolidResult {
   positions: Float32Array;
   indices: Uint32Array;
-  /** Tamaño de la pieza (mm) */
+  /** Tamaño del modelo que se envía a la impresora (con la corrección de lo que engorda) */
   size: [number, number, number];
+  /** Lo que medirá la pieza terminada: las medidas del diseño */
+  nominal: [number, number, number];
   /** Piezas separadas */
   pieces: number;
   /** cm³ de material */
@@ -167,12 +172,17 @@ export function buildLaser(doc: Doc): LaserResult {
     let engrave = unionOf(sc, doc.shapes.filter((s) => !s.hole && (s.laser === 'engrave' || !!s.sunk)), false, env);
     if (holes && cut) cut = sc.keep(cut.subtract(holes));
     if (holes && engrave) engrave = sc.keep(engrave.subtract(holes));
-    const cutPolys = cut ? (cut.toPolygons() as Pt[][]) : [];
     const engravePolys = engrave ? (engrave.toPolygons() as Pt[][]) : [];
+    const nominal = boxOf([...(cut ? (cut.toPolygons() as Pt[][]) : []), ...engravePolys]);
+    // Corrección del ancho de corte: la línea se aparta medio ancho del material que se queda
+    // (hacia fuera en el borde de la pieza, hacia dentro en sus agujeros). Las esquinas siguen en punta.
+    const path = cut && doc.kerf > 0 ? sc.keep(cut.offset(doc.kerf / 2, 'Miter', 4)) : cut;
+    const cutPolys = path ? (path.toPolygons() as Pt[][]) : [];
     return {
       cut: cutPolys,
       engrave: engravePolys,
       box: boxOf([...cutPolys, ...engravePolys]),
+      nominal,
       thin: cut ? thinArea(sc, cut, MIN_WALL_LASER) : 0,
       pieces: cut ? cut.decompose().map((p) => sc.keep(p)).length : 0,
       hidden: hiddenCount(sc, cuts, () => true, env),
@@ -190,12 +200,17 @@ export function buildSolid(doc: Doc): SolidResult | null {
   try {
     const solids = doc.shapes.filter((s) => !s.hole && !s.sunk && s.height > 0);
     if (!solids.length) return null;
+    // Corrección de lo que engorda la impresora: el material se encoge la mitad por cada lado
+    // y lo que se quita (agujeros, hundidos) se agranda lo mismo.
+    const g = doc.grow / 2;
+    const shrink = (cs: CrossSection | null) => (cs && g ? sc.keep(cs.offset(-g, 'Miter', 4)) : cs);
+    const widen = (cs: CrossSection | null) => (cs && g ? sc.keep(cs.offset(g, 'Miter', 4)) : cs);
     const byHeight = new Map<number, Shape[]>();
     for (const s of solids) byHeight.set(s.height, [...(byHeight.get(s.height) ?? []), s]);
     const parts: Manifold[] = [];
     let maxH = 0, minH = Infinity;
     for (const [h, group] of byHeight) {
-      const cs = unionOf(sc, group, true, env);
+      const cs = shrink(unionOf(sc, group, true, env));
       if (!cs) continue;
       parts.push(sc.keep(cs.extrude(h)));
       maxH = Math.max(maxH, h);
@@ -204,13 +219,14 @@ export function buildSolid(doc: Doc): SolidResult | null {
     if (!parts.length) return null;
     let solid = parts.length === 1 ? parts[0] : sc.keep(Manifold.union(parts));
     const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), true, env);
-    if (holes) {
-      const drill = sc.keep(sc.keep(holes.extrude(maxH + 2)).translate(0, 0, -1));
+    const wide = widen(holes);
+    if (wide) {
+      const drill = sc.keep(sc.keep(wide.extrude(maxH + 2)).translate(0, 0, -1));
       solid = sc.keep(solid.subtract(drill));
     }
     // Hundidos: rebajan la pieza desde arriba. «Arriba» es la altura de la pieza que tienen debajo.
     for (const s of doc.shapes.filter((x) => !x.hole && x.sunk && x.sunk > 0)) {
-      const cs = unionOf(sc, [s], true, env);
+      const cs = widen(unionOf(sc, [s], true, env));
       if (!cs) continue;
       let top = 0;
       for (const o of solids) if (inside(worldContours(o), s.x, s.y)) top = Math.max(top, o.height);
@@ -223,6 +239,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
 
     let footprint = unionOf(sc, solids, true, env)!;
     if (holes) footprint = sc.keep(footprint.subtract(holes));
+    const nb = boxOf(footprint.toPolygons() as Pt[][]);
 
     const mesh = solid.getMesh();
     const n = mesh.vertProperties.length / mesh.numProp;
@@ -241,6 +258,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       positions,
       indices: new Uint32Array(mesh.triVerts),
       size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+      nominal: nb ? [nb.x1 - nb.x0, nb.y1 - nb.y0, max[2] - min[2]] : [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
       pieces: solid.decompose().map((p) => sc.keep(p)).length,
       volume: solid.volume() / 1000,
       thin: thinArea(sc, footprint, MIN_WALL_PRINT),

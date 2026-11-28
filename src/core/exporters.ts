@@ -5,23 +5,32 @@ import type { Doc, Pt } from './types';
 export const CUT_COLOR = '#ff0000';
 export const ENGRAVE_COLOR = '#000000';
 
+/** Unidades por milímetro dentro del SVG: 96 por pulgada, lo que suponen los navegadores y casi todos los programas. */
+export const SVG_UNITS_PER_MM = 96 / 25.4;
+
 /**
- * SVG para la cortadora láser, en milímetros reales.
- * Corte = trazo rojo fino sin relleno. Grabado = relleno negro.
+ * SVG para la cortadora láser. Corte = trazo rojo fino sin relleno. Grabado = relleno negro.
+ *
+ * ESCALA. El tamaño se declara en milímetros reales (width/height) y, además, las coordenadas van en
+ * unidades de 96 por pulgada. Así el dibujo mide lo mismo en un programa que respeta los milímetros
+ * que en uno que los ignora y supone 96 ppp (un fallo frecuente en programas de láser, que con
+ * coordenadas en milímetros dibujan la pieza 3,78 veces más pequeña).
  */
 export function laserSvg(r: LaserResult, margin = 1): string {
   const b = r.box ?? { x0: 0, y0: 0, x1: 10, y1: 10 };
+  const k = SVG_UNITS_PER_MM;
   const w = +(b.x1 - b.x0 + margin * 2).toFixed(3);
   const h = +(b.y1 - b.y0 + margin * 2).toFixed(3);
-  const move = (cs: Pt[][]) => cs.map((c) => c.map(([x, y]) => [x - b.x0 + margin, y - b.y0 + margin] as Pt));
+  const move = (cs: Pt[][]) => cs.map((c) => c.map(([x, y]) => [(x - b.x0 + margin) * k, (y - b.y0 + margin) * k] as Pt));
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${w} ${h}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 ${+(w * k).toFixed(4)} ${+(h * k).toFixed(4)}">`,
+    `  <!-- Forxa: ${w} x ${h} mm. 1 mm = ${+k.toFixed(6)} unidades (96 por pulgada). -->`,
   ];
   if (r.engrave.length)
-    lines.push(`  <path id="grabado" d="${pathData(move(r.engrave))}" fill="${ENGRAVE_COLOR}" fill-rule="evenodd" stroke="none"/>`);
+    lines.push(`  <path id="grabado" d="${pathData(move(r.engrave), 4)}" fill="${ENGRAVE_COLOR}" fill-rule="evenodd" stroke="none"/>`);
   if (r.cut.length)
-    lines.push(`  <path id="corte" d="${pathData(move(r.cut))}" fill="none" stroke="${CUT_COLOR}" stroke-width="0.1"/>`);
+    lines.push(`  <path id="corte" d="${pathData(move(r.cut), 4)}" fill="none" stroke="${CUT_COLOR}" stroke-width="${+(0.1 * k).toFixed(4)}"/>`);
   lines.push('</svg>', '');
   return lines.join('\n');
 }
@@ -113,6 +122,8 @@ export function parseProject(text: string): Doc | null {
       laser: { w: num(d.laser?.w, 500, 50, 2000), d: num(d.laser?.d, 390, 50, 2000) },
       thickness: num(d.thickness, 3, 1, 20),
       fit: num(d.fit, 0, -1, 1),
+      kerf: num(d.kerf, 0, 0, 1),
+      grow: num(d.grow, 0, -0.5, 0.5),
       color: typeof d.color === 'string' && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#3b82f6',
     };
   } catch {

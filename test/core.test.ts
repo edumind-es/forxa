@@ -87,7 +87,8 @@ describe('corte láser', () => {
     expect(r.engrave.length).toBeGreaterThan(3);
     expect(r.pieces).toBe(1);
     const svg = laserSvg(r);
-    expect(svg).toContain('width="52mm" height="22mm" viewBox="0 0 52 22"');
+    // Tamaño declarado en mm y coordenadas a 96 por pulgada: 52 mm = 196,5354 unidades.
+    expect(svg).toContain('width="52mm" height="22mm" viewBox="0 0 196.5354 83.1496"');
     expect(svg).toContain('stroke="#ff0000"');
     expect(svg).toContain('fill="#000000"');
     expect(checkLaser(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
@@ -363,5 +364,89 @@ describe('pieza de prueba de holgura', () => {
     expect(r.size[2]).toBeCloseTo(4, 3);
     expect(r.pieces).toBe(2);
     expect(checkSolid(doc, r).some((c) => c.level === 'stop')).toBe(false);
+  });
+});
+
+import { circleSegments, CURVE_TOL } from '../src/core/shapes';
+import { SVG_UNITS_PER_MM } from '../src/core/exporters';
+
+/** Área de un polígono (mm²) */
+const polyArea = (c: [number, number][]) => Math.abs(c.reduce((a, p, i) => a + p[0] * c[(i + 1) % c.length][1] - c[(i + 1) % c.length][0] * p[1], 0)) / 2;
+/** Coordenadas del trazo de corte de un SVG exportado, ya en milímetros */
+const cutMm = (svg: string) => /id="corte" d="([^"]+)"/.exec(svg)![1].split('M').filter(Boolean).map((c) => c.replace('Z', '').split('L').map((p) => p.split(',').map((v) => +v / SVG_UNITS_PER_MM) as [number, number]));
+
+describe('precisión: lo fabricado mide lo diseñado', () => {
+  it('las curvas no se separan de la figura ideal más de 5 milésimas, sea cual sea el tamaño', () => {
+    for (const d of [3, 5, 20, 50, 100, 200, 400]) {
+      const c = worldContours({ ...makeShape('ellipse', 0, 0), w: d, h: d })[0];
+      const worst = Math.max(...c.map((p, i) => { const q = c[(i + 1) % c.length]; return d / 2 - Math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }));
+      expect(worst).toBeLessThanOrEqual(CURVE_TOL + 1e-9);
+      // El ancho y el alto siguen saliendo exactos.
+      expect(Math.max(...c.map((p) => p[0])) - Math.min(...c.map((p) => p[0]))).toBeCloseTo(d, 9);
+      expect(Math.max(...c.map((p) => p[1])) - Math.min(...c.map((p) => p[1]))).toBeCloseTo(d, 9);
+      // Y el área: menos de 7 centésimas por ciento en círculos de 20 mm o más (antes, 13).
+      if (d >= 20) expect(Math.abs(polyArea(c) / (Math.PI * d * d / 4) - 1)).toBeLessThan(0.0007);
+    }
+    expect(circleSegments(100)).toBeGreaterThan(circleSegments(10));
+  });
+  it('las esquinas redondeadas también', () => {
+    for (const r of [2, 10, 40]) {
+      const c = worldContours({ ...makeShape('rect', 0, 0), w: 200, h: 100, radius: r })[0];
+      const ideal = 200 * 100 - (4 - Math.PI) * r * r;
+      // el error de área, repartido por el arco, es una fracción de la tolerancia
+      expect(Math.abs(polyArea(c) - ideal) / (2 * Math.PI * r)).toBeLessThan(CURVE_TOL);
+    }
+  });
+  it('un texto grande sigue la letra tan de cerca como uno pequeño', () => {
+    const pts = (h: number) => worldContours(fitText({ ...makeShape('text', 0, 0), text: 'So', h })).reduce((n, c) => n + c.length, 0);
+    expect(pts(100)).toBeGreaterThan(pts(10) * 1.5);
+    const a = fitText({ ...makeShape('text', 0, 0), text: 'So', h: 10 }), b = fitText({ ...makeShape('text', 0, 0), text: 'So', h: 100 });
+    expect(b.w / b.h).toBeCloseTo(a.w / a.h, 2);
+  });
+  it('el SVG de la cortadora mide lo mismo leído en milímetros que a 96 por pulgada', () => {
+    const doc = { ...emptyDoc('laser'), shapes: [{ ...makeShape('rect', 137.3, 91.7), w: 50, h: 20 }] };
+    const svg = laserSvg(buildLaser(doc));
+    const [, wmm, vbw] = /width="([\d.]+)mm".*viewBox="0 0 ([\d.]+) /.exec(svg)!.map(Number);
+    expect(vbw / wmm).toBeCloseTo(96 / 25.4, 5);
+    const c = cutMm(svg)[0];
+    expect(Math.max(...c.map((p) => p[0])) - Math.min(...c.map((p) => p[0]))).toBeCloseTo(50, 4);
+    expect(Math.max(...c.map((p) => p[1])) - Math.min(...c.map((p) => p[1]))).toBeCloseTo(20, 4);
+  });
+  it('ancho de corte del láser: el recorrido se aparta medio ancho y la pieza sale a su medida', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 50, h: 20 };
+    const hole = { ...makeShape('rect', 100, 100), w: 10, h: 6, hole: true };
+    const doc = { ...emptyDoc('laser'), shapes: [plate, hole], kerf: 0.2 };
+    const r = buildLaser(doc);
+    const sizes = cutMm(laserSvg(r)).map((c) => [Math.max(...c.map((p) => p[0])) - Math.min(...c.map((p) => p[0])), Math.max(...c.map((p) => p[1])) - Math.min(...c.map((p) => p[1]))]).sort((a, b) => b[0] - a[0]);
+    // El borde se recorre 0,1 mm por fuera (el rayo se come 0,1 por dentro: la pieza queda en 50 × 20)…
+    expect(sizes[0][0]).toBeCloseTo(50.2, 3);
+    expect(sizes[0][1]).toBeCloseTo(20.2, 3);
+    // …y el agujero 0,1 mm por dentro (queda en 10 × 6).
+    expect(sizes[1][0]).toBeCloseTo(9.8, 3);
+    expect(sizes[1][1]).toBeCloseTo(5.8, 3);
+    // Lo que se enseña al alumnado es la medida de la pieza terminada.
+    expect(r.nominal!.x1 - r.nominal!.x0).toBeCloseTo(50, 6);
+    expect(r.box!.x1 - r.box!.x0).toBeCloseTo(50.2, 6);
+    // Sin corrección, nada cambia.
+    const plain = buildLaser({ ...doc, kerf: 0 });
+    expect(plain.box).toEqual(plain.nominal);
+  });
+  it('lo que engorda la impresora: el modelo se encoge por fuera y se agranda en los agujeros', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 50, h: 20, height: 4 };
+    const hole = { ...makeShape('rect', 100, 100), w: 10, h: 6, hole: true };
+    const doc = { ...emptyDoc('print'), shapes: [plate, hole], grow: 0.2 };
+    const r = buildSolid(doc)!;
+    expect(r.size[0]).toBeCloseTo(49.8, 3);
+    expect(r.size[1]).toBeCloseTo(19.8, 3);
+    expect(r.size[2]).toBeCloseTo(4, 3);
+    expect(r.nominal[0]).toBeCloseTo(50, 6);
+    expect(r.volume).toBeCloseTo((49.8 * 19.8 - 10.2 * 6.2) * 4 / 1000, 4);
+    expect(parseProject(projectJson(doc))!.grow).toBe(0.2);
+    expect(parseProject(projectJson({ ...doc, kerf: 0.15 }))!.kerf).toBe(0.15);
+  });
+  it('un dibujo libre guarda sus puntos con precisión de sobra', () => {
+    const tri = makePathShape([[[0, 0], [333.333, 0], [100.123456, 777.777]]])!;
+    const c = worldContours(tri)[0];
+    for (const [i, p] of [[0, 0], [333.333, 0], [100.123456, 777.777]].entries()) expect(Math.hypot(c[i][0] - p[0], c[i][1] - p[1])).toBeLessThan(1e-4);
   });
 });

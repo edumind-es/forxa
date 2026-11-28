@@ -47,8 +47,8 @@ export function ExportDialog(p: { name: string; setName: (n: string) => void; on
   const b = built.value;
   const mode = doc.value.mode;
   const ext = mode === 'print' ? 'stl' : 'svg';
-  const box = b.laser?.box;
-  const size = b.solid ? { w: num(b.solid.size[0]), d: num(b.solid.size[1]) } : { w: num(box ? box.x1 - box.x0 : 0), d: num(box ? box.y1 - box.y0 : 0) };
+  const box = b.laser?.nominal;
+  const size = b.solid ? { w: num(b.solid.nominal[0]), d: num(b.solid.nominal[1]) } : { w: num(box ? box.x1 - box.x0 : 0), d: num(box ? box.y1 - box.y0 : 0) };
   const go = () => {
     const name = safeName(p.name, t('export.defaultName'));
     if (mode === 'print' && b.solid) download(`${name}.stl`, solidStl(b.solid), 'model/stl');
@@ -110,11 +110,13 @@ export function SettingsDialog(p: { onClose: () => void }) {
         {field(t('settings.w'), d.printer.w, (w) => (doc.value = { ...doc.value, printer: { ...doc.value.printer, w } }))}
         {field(t('settings.d'), d.printer.d, (v) => (doc.value = { ...doc.value, printer: { ...doc.value.printer, d: v } }))}
         {field(t('settings.h'), d.printer.h, (h) => (doc.value = { ...doc.value, printer: { ...doc.value.printer, h } }))}
+        {field(t('settings.grow'), d.grow, (grow) => patchDoc({ grow }), -0.5, 0.5, 0.01)}
       </fieldset>
       <fieldset>
         <legend>{t('settings.laser')}</legend>
         {field(t('settings.w'), d.laser.w, (w) => (doc.value = { ...doc.value, laser: { ...doc.value.laser, w } }))}
         {field(t('settings.d'), d.laser.d, (v) => (doc.value = { ...doc.value, laser: { ...doc.value.laser, d: v } }))}
+        {field(t('settings.kerf'), d.kerf, (kerf) => patchDoc({ kerf }), 0, 1, 0.01)}
       </fieldset>
       <fieldset>
         <legend>{t('settings.material')}</legend>
@@ -124,6 +126,7 @@ export function SettingsDialog(p: { onClose: () => void }) {
       <p class="hint">{t('settings.fitNote')}</p>
       <button type="button" class="btn" onClick={() => { addCalibration(); p.onClose(); }}><Icon name="ruler" /> {t('settings.calib')}</button>
       <p class="hint">{t('settings.calibNote')}</p>
+      <p class="hint">{t('settings.exactNote')}</p>
       <p class="hint">{t('settings.note')}</p>
       <p class="hint">{t('settings.about')}</p>
       <p class="hint">

@@ -24,6 +24,8 @@ function Solid3DLazy() {
 function Laser2D() {
   const r = built.value.laser;
   const b = r?.box;
+  // Las medidas que se enseñan son las del diseño (lo que medirá la pieza), no el recorrido corregido de la máquina.
+  const m = r?.nominal;
   const pad = 4;
   return (
     <>
@@ -37,8 +39,8 @@ function Laser2D() {
         )}
       </div>
       <p class="legend"><span class="key cut" /> {t('preview.legendCut')} <span class="key engrave" /> {t('preview.legendEngrave')}</p>
-      {b && <p class="preview-size">{t('preview.sizeLaser', { w: num(b.x1 - b.x0), d: num(b.y1 - b.y0) })}</p>}
-      {b && <p class="preview-note">{t('preview.board', { a: num(((b.x1 - b.x0) * (b.y1 - b.y0)) / 100) })}</p>}
+      {m && <p class="preview-size">{t('preview.sizeLaser', { w: num(m.x1 - m.x0), d: num(m.y1 - m.y0) })}</p>}
+      {m && <p class="preview-note">{t('preview.board', { a: num(((m.x1 - m.x0) * (m.y1 - m.y0)) / 100) })}</p>}
     </>
   );
 }

@@ -58,6 +58,16 @@ Cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` 
 lo atraviesan todo. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
 invierte al construir el sólido.
 
+## Precisión (lo fabricado debe medir lo diseñado)
+
+- Curvas: el número de lados sale de `CURVE_TOL` (0,005 mm) en `core/shapes.ts`; nunca poner un número fijo de lados.
+- `doc.kerf` (ancho del corte del láser) y `doc.grow` (lo que engorda la impresora) corrigen el recorrido en
+  `core/engine.ts`. Los resultados llevan `nominal` (medida de la pieza terminada, la que se enseña) además de
+  `box`/`size` (lo que recorre la máquina).
+- El SVG declara el tamaño en mm y lleva las coordenadas a 96 por pulgada (`SVG_UNITS_PER_MM`): mide lo mismo
+  en programas que respetan los mm y en los que suponen 96 ppp. No volver a coordenadas en mm.
+- `scripts/medir-importar.mjs` mide la fidelidad de «Traer dibujo». Informe y calibración: `docs/AUDITORIA_2026-11-28.md`.
+
 ## Despliegue
 
 `npm run build` y servir `dist/` como estático en cualquier ruta (`base: './'`). El `.wasm` debe servirse

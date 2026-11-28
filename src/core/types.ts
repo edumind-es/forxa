@@ -65,6 +65,17 @@ export interface Doc {
   thickness: number;
   /** Holgura extra de las ranuras (mm): positiva = más floja, negativa = más prieta */
   fit: number;
+  /**
+   * Ancho del corte del láser (mm). El rayo se come material a los dos lados de la línea, así que una pieza
+   * dibujada de 50 mm sale de 50 menos este ancho. Con este dato, la línea de corte se desplaza medio ancho
+   * hacia fuera (y hacia dentro en los agujeros) y la pieza sale con la medida del diseño.
+   */
+  kerf: number;
+  /**
+   * Lo que engorda la impresora 3D (mm): una pieza de 10 mm que sale de 10,2 engorda 0,2. Con este dato
+   * el contorno se encoge la mitad por cada lado y los agujeros se agrandan lo mismo.
+   */
+  grow: number;
 }
 
 export const DEFAULT_PRINTER = { w: 220, d: 220, h: 250 };
@@ -80,6 +91,8 @@ export function emptyDoc(mode: Mode = 'print'): Doc {
     color: '#3b82f6',
     thickness: 3,
     fit: 0,
+    kerf: 0,
+    grow: 0,
   };
 }
 

@@ -9,6 +9,20 @@ export function setFont(f: Font) {
   textCache.clear();
 }
 
+/**
+ * PRECISIÓN DE LAS CURVAS. Las máquinas solo entienden tramos rectos, así que cada curva se convierte en
+ * muchos lados. El número de lados se calcula para que ningún tramo se separe de la curva ideal más de
+ * CURVE_TOL milímetros, mida lo que mida la figura (antes eran 72 lados fijos: perfecto en un círculo de
+ * 5 mm, pero 0,1 mm de error en uno de 200 mm).
+ */
+export const CURVE_TOL = 0.005;
+
+/** Lados que necesita una circunferencia completa de radio r (mm) para cumplir CURVE_TOL. */
+export function circleSegments(r: number): number {
+  if (!(r > CURVE_TOL)) return 8;
+  return Math.min(1440, Math.max(8, Math.ceil(Math.PI / Math.acos(1 - CURVE_TOL / r))));
+}
+
 let counter = 0;
 export function newId(): string {
   counter += 1;
@@ -43,7 +57,7 @@ export function makePathShape(contours: Pt[][]): Shape | null {
   const w = x1 - x0, h = y1 - y0;
   if (!(w > 0.1 && h > 0.1)) return null;
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const r = (v: number) => +v.toFixed(5);
+  const r = (v: number) => +v.toFixed(7);
   return {
     id: newId(), kind: 'path', x: cx, y: cy, w, h, rot: 0, hole: false, height: 3, laser: 'cut',
     pts: contours.map((c) => c.map(([x, y]) => [r((x - cx) / w), r((y - cy) / h)] as Pt)),
@@ -91,7 +105,7 @@ export function simplifyClosed(pts: Pt[], tol: number): Pt[] {
 /** En los textos el ancho depende del alto y de las letras: lo recalcula. */
 export function fitText(s: Shape): Shape {
   if (s.kind !== 'text') return s;
-  return { ...s, w: Math.max(0.5, s.h * textGeometry(s.text ?? '').aspect) };
+  return { ...s, w: Math.max(0.5, s.h * textGeometry(s.text ?? '', s.h).aspect) };
 }
 
 function flattenQuad(out: Pt[], p0: Pt, c: Pt, p1: Pt, n = 6) {
@@ -113,13 +127,18 @@ function flattenCubic(out: Pt[], p0: Pt, c1: Pt, c2: Pt, p1: Pt, n = 8) {
   }
 }
 
-/** Desvío máximo al aligerar las letras, en unidades de una letra de 100 de alto. */
+/** Desvío máximo al aligerar las letras de hasta 10 mm, en unidades de una letra de 100 de alto (= 0,01 mm). */
 const TEXT_TOLERANCE = 0.1;
 const TEXT_CACHE_MAX = 200;
 
 /** Contornos de un texto, centrados en el origen y con alto 1. */
-function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
-  const hit = textCache.get(text);
+function textGeometry(text: string, h = 10): { contours: Pt[][]; aspect: number } {
+  // Cuanto más grande es la letra, más fino hay que hilar para que el desvío en milímetros no crezca:
+  // cada «escalón» dobla el tamaño (hasta 10, 20, 40… mm) y parte a la mitad la tolerancia.
+  const level = Math.max(0, Math.min(6, Math.ceil(Math.log2(Math.max(h, 10) / 10))));
+  const key = level + '|' + text;
+  const tol = TEXT_TOLERANCE / 2 ** level;
+  const hit = textCache.get(key);
   if (hit) return hit;
   const contours: Pt[][] = [];
   if (font && text.trim()) {
@@ -128,7 +147,7 @@ function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
     // cambian la forma (tolerancia de 0,1 % del alto: 0,01 mm en una letra de 10 mm). Menos puntos =
     // cálculo mucho más rápido en tablets y Chromebooks.
     const close = () => {
-      const slim = simplifyClosed(cur, TEXT_TOLERANCE);
+      const slim = simplifyClosed(cur, tol);
       if (slim.length >= 3) contours.push(slim);
       cur = [];
     };
@@ -137,8 +156,8 @@ function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
         close();
         cur = [[c.x, c.y]];
       } else if (c.type === 'L') cur.push([c.x, c.y]);
-      else if (c.type === 'Q') flattenQuad(cur, cur[cur.length - 1], [c.x1, c.y1], [c.x, c.y]);
-      else if (c.type === 'C') flattenCubic(cur, cur[cur.length - 1], [c.x1, c.y1], [c.x2, c.y2], [c.x, c.y]);
+      else if (c.type === 'Q') flattenQuad(cur, cur[cur.length - 1], [c.x1, c.y1], [c.x, c.y], 6 + 4 * level);
+      else if (c.type === 'C') flattenCubic(cur, cur[cur.length - 1], [c.x1, c.y1], [c.x2, c.y2], [c.x, c.y], 8 + 5 * level);
       else close();
     }
     close();
@@ -160,7 +179,7 @@ function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
   if (font) {
     // Al escribir se guarda una entrada por cada letra tecleada: se vacía antes de que crezca sin fin.
     if (textCache.size >= TEXT_CACHE_MAX) textCache.clear();
-    textCache.set(text, result);
+    textCache.set(key, result);
   }
   return result;
 }
@@ -173,7 +192,7 @@ function roundedRect(w: number, h: number, r: number): Pt[] {
   const corners: [number, number, number][] = [
     [hw - r, -hh + r, -90], [hw - r, hh - r, 0], [-hw + r, hh - r, 90], [-hw + r, -hh + r, 180],
   ];
-  const n = 8;
+  const n = Math.max(3, Math.ceil(circleSegments(r) / 4));
   for (const [cx, cy, a0] of corners)
     for (let i = 0; i <= n; i++) {
       const a = ((a0 + (90 * i) / n) * Math.PI) / 180;
@@ -206,7 +225,9 @@ function baseContours(s: Shape): Pt[][] {
     case 'rect':
       return [roundedRect(w, h, s.radius ?? 0)];
     case 'ellipse': {
-      const n = 72;
+      // Múltiplo de 4: así hay un vértice justo en cada extremo y el ancho y el alto salen exactos.
+      // Nunca menos de los 72 lados de siempre: los círculos pequeños no pierden nada.
+      const n = Math.max(72, Math.ceil(circleSegments(Math.max(w, h) / 2) / 4) * 4);
       return [Array.from({ length: n }, (_, i) => {
         const a = (i / n) * Math.PI * 2;
         return [(w / 2) * Math.cos(a), (h / 2) * Math.sin(a)] as Pt;
@@ -230,7 +251,7 @@ function baseContours(s: Shape): Pt[][] {
       return [fitBox(pts, w, h)];
     }
     case 'heart': {
-      const n = 80;
+      const n = Math.min(960, Math.max(80, Math.ceil(circleSegments(Math.max(w, h) / 2) * 1.5)));
       const pts = Array.from({ length: n }, (_, i) => {
         const t = (i / n) * Math.PI * 2;
         return [
@@ -243,7 +264,7 @@ function baseContours(s: Shape): Pt[][] {
     case 'path':
       return (s.pts ?? []).map((c) => c.map(([x, y]) => [x * w, y * h] as Pt));
     case 'text': {
-      const g = textGeometry(s.text ?? '');
+      const g = textGeometry(s.text ?? '', h);
       return g.contours.map((c) => c.map(([x, y]) => [x * h, y * h] as Pt));
     }
   }

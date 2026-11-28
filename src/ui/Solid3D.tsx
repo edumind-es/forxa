@@ -121,7 +121,7 @@ export function Solid3D() {
           />
         ))}
       </div>
-      {solid && <p class="preview-size">{t('preview.size', { w: num(solid.size[0]), d: num(solid.size[1]), h: num(solid.size[2]) })}</p>}
+      {solid && <p class="preview-size">{t('preview.size', { w: num(solid.nominal[0]), d: num(solid.nominal[1]), h: num(solid.nominal[2]) })}</p>}
       {solid && <p class="preview-note">{t('preview.material', { v: num(solid.volume) })}</p>}
     </>
   );

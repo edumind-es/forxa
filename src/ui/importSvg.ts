@@ -1,4 +1,4 @@
-import { simplify } from '../core/shapes';
+import { simplifyClosed } from '../core/shapes';
 import type { Pt } from '../core/types';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -63,17 +63,42 @@ export function importSvg(text: string): Imported | null {
       (m.a * x + m.c * y + m.e) * MM_PER_PX,
       (m.b * x + m.d * y + m.f) * MM_PER_PX,
     ];
+    /**
+     * Recorre el trazo y devuelve sus puntos en mm. Empieza con pasos de 1 mm y parte por la mitad cada
+     * tramo mientras se separe de la curva más de TOL: en las curvas pone los puntos justos y en las
+     * esquinas los va acercando hasta clavarlas (a menos de 0,002 mm), en vez de redondearlas.
+     */
+    const TOL = 0.004;
     const sample = (el: SVGGeometryElement, m: DOMMatrix): Pt[] => {
       const len = el.getTotalLength();
       if (!(len > 0) || !isFinite(len)) return [];
       const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) * MM_PER_PX;
-      const n = Math.min(1500, Math.max(24, Math.ceil((len * scale) / 0.25)));
+      if (!(scale > 0)) return [];
+      const at = (l: number): Pt => { const p = el.getPointAtLength(l); return toMm(m, p.x, p.y); };
+      const n = Math.min(600, Math.max(16, Math.ceil(len * scale)));
       const pts: Pt[] = [];
-      for (let i = 0; i < n; i++) {
-        const p = el.getPointAtLength((i / n) * len);
-        pts.push(toMm(m, p.x, p.y));
+      let budget = 8000;
+      const refine = (l0: number, p0: Pt, l1: number, p1: Pt, depth: number) => {
+        const arc = (l1 - l0) * scale;
+        if (depth > 18 || budget <= 0 || arc < 0.002) return;
+        const lm = (l0 + l1) / 2, pm = at(lm);
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1], chord = Math.hypot(dx, dy);
+        const dev = chord > 1e-9 ? Math.abs((pm[0] - p0[0]) * dy - (pm[1] - p0[1]) * dx) / chord : Math.hypot(pm[0] - p0[0], pm[1] - p0[1]);
+        // Si el tramo es más largo que su cuerda, dentro hay una curva o una esquina, aunque el punto medio caiga en línea.
+        if (dev <= TOL && arc - chord <= TOL) return;
+        refine(l0, p0, lm, pm, depth + 1);
+        pts.push(pm);
+        budget--;
+        refine(lm, pm, l1, p1, depth + 1);
+      };
+      let l0 = 0, p0 = at(0);
+      for (let i = 1; i <= n; i++) {
+        const l1 = (i / n) * len, p1 = at(l1);
+        pts.push(p0);
+        refine(l0, p0, l1, p1, 0);
+        l0 = l1; p0 = p1;
       }
-      return simplify(pts, 0.03);
+      return simplifyClosed(pts, TOL / 2);
     };
 
     for (const el of Array.from(root.querySelectorAll<SVGGeometryElement>([...SHAPES].join(',')))) {

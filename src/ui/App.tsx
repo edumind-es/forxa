@@ -83,8 +83,11 @@ export function App() {
     try {
       const res = importSvg(await file.text());
       const contours = res ? mergeContours(res.groups, 'EvenOdd') : [];
-      if (!res || !contours.length || !addPath(contours, 'view')) return alert(t('import.empty'));
-      if (res.skipped) alert(t('import.skipped'));
+      const scale = res && contours.length ? addPath(contours, 'view') : 0;
+      if (!scale) return alert(t('import.empty'));
+      // Si no cabía en la máquina se ha reducido: hay que decirlo, porque ya no mide lo que medía.
+      if (scale < 0.999) alert(t('import.scaled', { p: Math.round(scale * 100) }));
+      if (res!.skipped) alert(t('import.skipped'));
     } catch (e) {
       console.error(e);
       alert(t('import.empty'));

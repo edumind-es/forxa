@@ -203,6 +203,10 @@ const es: Dict = {
   'settings.license': 'Licencia: AGPL-3.0 o EUPL-1.2, a tu elección. El código se puede pedir en contacto@edumind.es.',
   'settings.thirdParty': 'Librerías y fuentes incluidas',
   'settings.source': 'EDUmind en GitHub',
+  'settings.kerf': 'Ancho del corte',
+  'settings.grow': 'Lo que engorda',
+  'settings.exactNote': 'Para que la pieza mida justo lo dibujado: mide con un calibre el ancho de la pieza pequeña de prueba, que debería ser 10 mm. En la cortadora, lo que le falte es el «Ancho del corte». En la impresora, lo que le sobre es «Lo que engorda». Y la placa debe medir 86 mm de largo: si sale mucho más pequeña o más grande, el programa de la máquina está leyendo mal el tamaño del archivo.',
+  'import.scaled': 'El dibujo era más grande que la máquina y lo he reducido al {p} % de su tamaño. Si lo quieres a tamaño real, cambia sus medidas.',
 };
 
 const gl: Dict = {
@@ -401,6 +405,10 @@ const gl: Dict = {
   'settings.license': 'Licenza: AGPL-3.0 ou EUPL-1.2, á túa elección. O código pódese pedir en contacto@edumind.es.',
   'settings.thirdParty': 'Librarías e fontes incluídas',
   'settings.source': 'EDUmind en GitHub',
+  'settings.kerf': 'Ancho do corte',
+  'settings.grow': 'O que engorda',
+  'settings.exactNote': 'Para que a peza mida xusto o debuxado: mide cun calibre o ancho da peza pequena de proba, que debería ser 10 mm. Na cortadora, o que lle falte é o «Ancho do corte». Na impresora, o que lle sobre é «O que engorda». E a placa debe medir 86 mm de longo: se sae moito máis pequena ou máis grande, o programa da máquina está lendo mal o tamaño do ficheiro.',
+  'import.scaled': 'O debuxo era máis grande ca a máquina e reducino ao {p} % do seu tamaño. Se o queres a tamaño real, cambia as súas medidas.',
 };
 
 const dicts: Record<Lang, Dict> = { es, gl };
