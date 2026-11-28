@@ -1,0 +1,212 @@
+import Module from 'manifold-3d';
+import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
+import { jointEnv, worldJointParts, type JointEnv } from './joints';
+import { worldContours } from './shapes';
+import type { Doc, Pt, Shape } from './types';
+
+let wasm: ManifoldToplevel | null = null;
+
+/** Carga el motor de geometría (WebAssembly). En el navegador hay que pasar la URL del .wasm. */
+export async function initEngine(wasmUrl?: string): Promise<void> {
+  if (wasm) return;
+  const m = await Module(wasmUrl ? { locateFile: () => wasmUrl } : undefined);
+  m.setup();
+  wasm = m;
+}
+
+export interface Box2 { x0: number; y0: number; x1: number; y1: number }
+
+export interface LaserResult {
+  /** Líneas de corte */
+  cut: Pt[][];
+  /** Zonas de grabado */
+  engrave: Pt[][];
+  box: Box2 | null;
+  /** mm² de zonas demasiado finas en las piezas cortadas */
+  thin: number;
+  pieces: number;
+}
+
+export interface SolidResult {
+  positions: Float32Array;
+  indices: Uint32Array;
+  /** Tamaño de la pieza (mm) */
+  size: [number, number, number];
+  /** Piezas separadas */
+  pieces: number;
+  /** cm³ de material */
+  volume: number;
+  thin: number;
+  minHeight: number;
+}
+
+/** Lleva la cuenta de los objetos WASM para liberarlos siempre al terminar. */
+class Scope {
+  private items = new Set<{ delete(): void }>();
+  keep<T extends { delete(): void }>(o: T): T {
+    this.items.add(o);
+    return o;
+  }
+  free() {
+    for (const o of this.items) o.delete();
+    this.items.clear();
+  }
+}
+
+function engine(): ManifoldToplevel {
+  if (!wasm) throw new Error('engine not ready');
+  return wasm;
+}
+
+function unionOf(sc: Scope, shapes: Shape[], flipY: boolean, env: JointEnv): CrossSection | null {
+  const { CrossSection } = engine();
+  const parts: CrossSection[] = [];
+  const flip = (cs: Pt[][]) => cs.map((c) => c.map(([x, y]) => [x, flipY ? -y : y] as Pt));
+  for (const s of shapes) {
+    const contours = flip(worldContours(s));
+    if (!contours.length) continue;
+    let cs = sc.keep(new CrossSection(contours, 'NonZero'));
+    // Encajes: la pestaña se suma a la figura y las ranuras se le restan.
+    const joint = worldJointParts(s, env);
+    if (joint.add.length) cs = sc.keep(cs.add(sc.keep(new CrossSection(flip(joint.add), 'NonZero'))));
+    if (joint.sub.length) cs = sc.keep(cs.subtract(sc.keep(new CrossSection(flip(joint.sub), 'NonZero'))));
+    parts.push(cs);
+  }
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0] : sc.keep(CrossSection.union(parts));
+}
+
+/** Área (mm²) que desaparece si quitamos todo lo que mide menos de `t` mm de ancho. */
+function thinArea(sc: Scope, cs: CrossSection, t: number): number {
+  const opened = sc.keep(sc.keep(cs.offset(-t / 2, 'Miter', 4)).offset(t / 2, 'Miter', 4));
+  return Math.max(0, sc.keep(cs.subtract(opened)).area());
+}
+
+function boxOf(contours: Pt[][]): Box2 | null {
+  let b: Box2 | null = null;
+  for (const c of contours)
+    for (const [x, y] of c) {
+      if (!b) b = { x0: x, y0: y, x1: x, y1: y };
+      else {
+        b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y);
+      }
+    }
+  return b;
+}
+
+/**
+ * Funde varios grupos de contornos en una sola silueta limpia (une los que suman y resta los que quitan).
+ * Sirve para dibujos a mano, formas de la biblioteca y archivos importados.
+ */
+export function mergeContours(
+  groups: { contours: Pt[][]; sub?: boolean }[],
+  rule: 'EvenOdd' | 'NonZero' = 'NonZero',
+  maxPoints = 6000,
+): Pt[][] {
+  const { CrossSection } = engine();
+  const sc = new Scope();
+  try {
+    const make = (sub: boolean) => {
+      const parts = groups
+        .filter((g) => !!g.sub === sub && g.contours.some((c) => c.length >= 3))
+        .map((g) => sc.keep(new CrossSection(g.contours.filter((c) => c.length >= 3), rule)));
+      return parts.length ? sc.keep(CrossSection.union(parts)) : null;
+    };
+    let cs = make(false);
+    const minus = make(true);
+    if (!cs) return [];
+    if (minus) cs = sc.keep(cs.subtract(minus));
+    let polys = cs.toPolygons() as Pt[][];
+    // Un archivo enorme haría lenta la app: se simplifica hasta un tamaño manejable.
+    for (let eps = 0.05; polys.reduce((n, p) => n + p.length, 0) > maxPoints && eps < 5; eps *= 2)
+      polys = sc.keep(cs.simplify(eps)).toPolygons() as Pt[][];
+    return polys.map((p) => p.map(([x, y]) => [x, y] as Pt));
+  } finally {
+    sc.free();
+  }
+}
+
+export const MIN_WALL_PRINT = 0.8;
+export const MIN_WALL_LASER = 1;
+
+/** Calcula lo que hará la cortadora láser: líneas de corte y zonas de grabado. */
+export function buildLaser(doc: Doc): LaserResult {
+  const sc = new Scope();
+  const env = jointEnv(doc);
+  try {
+    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), false, env);
+    let cut = unionOf(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'cut'), false, env);
+    let engrave = unionOf(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'engrave'), false, env);
+    if (holes && cut) cut = sc.keep(cut.subtract(holes));
+    if (holes && engrave) engrave = sc.keep(engrave.subtract(holes));
+    const cutPolys = cut ? (cut.toPolygons() as Pt[][]) : [];
+    const engravePolys = engrave ? (engrave.toPolygons() as Pt[][]) : [];
+    return {
+      cut: cutPolys,
+      engrave: engravePolys,
+      box: boxOf([...cutPolys, ...engravePolys]),
+      thin: cut ? thinArea(sc, cut, MIN_WALL_LASER) : 0,
+      pieces: cut ? cut.decompose().map((p) => sc.keep(p)).length : 0,
+    };
+  } finally {
+    sc.free();
+  }
+}
+
+/** Calcula la pieza 3D: cada figura sólida sube hasta su altura y los agujeros lo atraviesan todo. */
+export function buildSolid(doc: Doc): SolidResult | null {
+  const { Manifold } = engine();
+  const sc = new Scope();
+  const env = jointEnv(doc);
+  try {
+    const solids = doc.shapes.filter((s) => !s.hole && s.height > 0);
+    if (!solids.length) return null;
+    const byHeight = new Map<number, Shape[]>();
+    for (const s of solids) byHeight.set(s.height, [...(byHeight.get(s.height) ?? []), s]);
+    const parts: Manifold[] = [];
+    let maxH = 0, minH = Infinity;
+    for (const [h, group] of byHeight) {
+      const cs = unionOf(sc, group, true, env);
+      if (!cs) continue;
+      parts.push(sc.keep(cs.extrude(h)));
+      maxH = Math.max(maxH, h);
+      minH = Math.min(minH, h);
+    }
+    if (!parts.length) return null;
+    let solid = parts.length === 1 ? parts[0] : sc.keep(Manifold.union(parts));
+    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), true, env);
+    if (holes) {
+      const drill = sc.keep(sc.keep(holes.extrude(maxH + 2)).translate(0, 0, -1));
+      solid = sc.keep(solid.subtract(drill));
+    }
+    if (solid.isEmpty()) return null;
+
+    let footprint = unionOf(sc, solids, true, env)!;
+    if (holes) footprint = sc.keep(footprint.subtract(holes));
+
+    const mesh = solid.getMesh();
+    const n = mesh.vertProperties.length / mesh.numProp;
+    const positions = new Float32Array(n * 3);
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 3; k++) {
+        const v = mesh.vertProperties[i * mesh.numProp + k];
+        positions[i * 3 + k] = v;
+        if (v < min[k]) min[k] = v;
+        if (v > max[k]) max[k] = v;
+      }
+    // La pieza se entrega apoyada en la esquina (0,0,0), lista para el laminador.
+    for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] -= min[k];
+    return {
+      positions,
+      indices: new Uint32Array(mesh.triVerts),
+      size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+      pieces: solid.decompose().map((p) => sc.keep(p)).length,
+      volume: solid.volume() / 1000,
+      thin: thinArea(sc, footprint, MIN_WALL_PRINT),
+      minHeight: minH,
+    };
+  } finally {
+    sc.free();
+  }
+}

@@ -1,0 +1,220 @@
+import { computed, signal } from '@preact/signals';
+import { checkLaser, checkSolid, type Check } from './core/checks';
+import { buildLaser, buildSolid, type LaserResult, type SolidResult } from './core/engine';
+import { addFoot, addTab, removeJoint, syncJoints } from './core/joints';
+import { fitText, makePathShape, makeShape, newId } from './core/shapes';
+import { bed, emptyDoc, type BasicKind, type Doc, type Mode, type Pt, type Shape } from './core/types';
+
+export const ready = signal(false);
+export const doc = signal<Doc>(emptyDoc());
+export const selectedId = signal<string | null>(null);
+/** Ha cambiado algo desde la última vez que se guardó */
+export const dirty = signal(false);
+/** Cuántas veces se ha exportado (lo usan los retos) */
+export const exportCount = signal(0);
+
+/** Herramienta activa en el tablero: mover figuras o dibujar a mano */
+export const tool = signal<'select' | 'draw'>('select');
+
+/** Zona visible del tablero, en mm */
+export const view = signal({ cx: 110, cy: 110, w: 160 });
+
+const past = signal<Doc[]>([]);
+const future = signal<Doc[]>([]);
+export const canUndo = computed(() => past.value.length > 0);
+export const canRedo = computed(() => future.value.length > 0);
+
+/** Guarda el estado actual para poder deshacer. Llamar ANTES de cambiar algo. */
+export function checkpoint() {
+  past.value = [...past.value.slice(-99), doc.value];
+  future.value = [];
+  dirty.value = true;
+}
+
+export function undo() {
+  const prev = past.value[past.value.length - 1];
+  if (!prev) return;
+  future.value = [doc.value, ...future.value];
+  past.value = past.value.slice(0, -1);
+  doc.value = prev;
+  keepSelection();
+}
+
+export function redo() {
+  const next = future.value[0];
+  if (!next) return;
+  past.value = [...past.value, doc.value];
+  future.value = future.value.slice(1);
+  doc.value = next;
+  keepSelection();
+}
+
+function keepSelection() {
+  if (!doc.value.shapes.some((s) => s.id === selectedId.value)) selectedId.value = null;
+}
+
+export const selected = computed<Shape | null>(
+  () => doc.value.shapes.find((s) => s.id === selectedId.value) ?? null,
+);
+
+export function setShapes(shapes: Shape[]) {
+  doc.value = syncJoints({ ...doc.value, shapes });
+}
+
+/** Cambia ajustes del proyecto (máquinas, material…) manteniendo los encajes al día. */
+export function patchDoc(patch: Partial<Doc>) {
+  doc.value = syncJoints({ ...doc.value, ...patch });
+}
+
+/** Pestaña + ranura de base para la figura seleccionada. Deja seleccionada la ranura, que es lo siguiente que hay que colocar. */
+export function tabSelected() {
+  const s = selected.value;
+  const res = s && addTab(doc.value, s.id);
+  if (!res) return;
+  checkpoint();
+  doc.value = res.doc;
+  selectedId.value = res.socketId;
+}
+
+export function footSelected() {
+  const s = selected.value;
+  const res = s && addFoot(doc.value, s.id);
+  if (!res) return;
+  checkpoint();
+  doc.value = res;
+}
+
+export function unjointSelected() {
+  const s = selected.value;
+  if (!s?.joint) return;
+  checkpoint();
+  // Desde una ranura o un pie se quita el encaje de la pieza a la que pertenecen.
+  doc.value = removeJoint(doc.value, s.joint.of ?? s.id);
+  keepSelection();
+}
+
+/** Cambia propiedades de una figura (sin tocar el historial). */
+export function patchShape(id: string, patch: Partial<Shape>) {
+  setShapes(doc.value.shapes.map((s) => (s.id === id ? fitText({ ...s, ...patch }) : s)));
+}
+
+/**
+ * Añade una figura de contorno libre. `where: 'view'` la centra en la zona visible con el tamaño pedido;
+ * `'asIs'` respeta la posición de los contornos (dibujo a mano).
+ */
+export function addPath(contours: Pt[][], where: 'view' | 'asIs', size?: number): boolean {
+  let s = makePathShape(contours);
+  if (!s) return false;
+  checkpoint();
+  if (where === 'view') {
+    const b = bed(doc.value);
+    // Un archivo importado conserva su tamaño real, salvo que no quepa en la máquina.
+    const k = size ? size / Math.max(s.w, s.h) : Math.min(1, (b.w * 0.8) / s.w, (b.d * 0.8) / s.h);
+    s = { ...s, w: +(s.w * k).toFixed(2), h: +(s.h * k).toFixed(2), x: Math.round(view.value.cx), y: Math.round(view.value.cy) };
+    while (doc.value.shapes.some((o) => Math.abs(o.x - s!.x) < 1 && Math.abs(o.y - s!.y) < 1)) s = { ...s, x: s.x + 5, y: s.y + 5 };
+  }
+  setShapes([...doc.value.shapes, s]);
+  selectedId.value = s.id;
+  tool.value = 'select';
+  return true;
+}
+
+export function addShape(kind: BasicKind) {
+  tool.value = 'select';
+  checkpoint();
+  const { cx, cy } = view.value;
+  const b = bed(doc.value);
+  let x = Math.round(Math.min(Math.max(cx, 0), b.w));
+  let y = Math.round(Math.min(Math.max(cy, 0), b.d));
+  // Si ya hay una figura justo ahí, la nueva se coloca un poco desplazada para que se vea.
+  while (doc.value.shapes.some((s) => Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1)) {
+    x += 5;
+    y += 5;
+  }
+  const s = makeShape(kind, x, y);
+  setShapes([...doc.value.shapes, s]);
+  selectedId.value = s.id;
+}
+
+export function removeSelected() {
+  if (!selected.value) return;
+  checkpoint();
+  // Al borrar una pieza se van con ella su ranura de base o su pie.
+  const id = selectedId.value;
+  setShapes(doc.value.shapes.filter((s) => s.id !== id && s.joint?.of !== id));
+  selectedId.value = null;
+}
+
+export function duplicateSelected() {
+  const s = selected.value;
+  if (!s) return;
+  checkpoint();
+  const copy = { ...s, id: newId(), x: s.x + 5, y: s.y + 5 };
+  // Una pieza con encaje se duplica con su ranura de base o su pie.
+  const partners = doc.value.shapes
+    .filter((p) => p.joint?.of === s.id)
+    .map((p) => ({ ...p, id: newId(), x: p.x + 5, y: p.y + 5, joint: { ...p.joint!, of: copy.id } }));
+  setShapes([...doc.value.shapes, copy, ...partners]);
+  selectedId.value = copy.id;
+}
+
+export function setMode(mode: Mode) {
+  if (doc.value.mode === mode) return;
+  checkpoint();
+  patchDoc({ mode });
+}
+
+export function loadDoc(d: Doc) {
+  doc.value = syncJoints(d);
+  past.value = [];
+  future.value = [];
+  selectedId.value = null;
+  dirty.value = false;
+  exportCount.value = 0;
+  fitView();
+}
+
+/** Encuadra el diseño (o el centro del tablero si está vacío). */
+export function fitView() {
+  const shapes = doc.value.shapes;
+  if (!shapes.length) {
+    view.value = { cx: 110, cy: 110, w: 160 };
+    return;
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const s of shapes) {
+    const r = Math.hypot(s.w, s.h) / 2;
+    x0 = Math.min(x0, s.x - r); y0 = Math.min(y0, s.y - r); x1 = Math.max(x1, s.x + r); y1 = Math.max(y1, s.y + r);
+  }
+  view.value = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: Math.max(60, (x1 - x0) * 1.6, (y1 - y0) * 2.2) };
+}
+
+export function zoomBy(factor: number) {
+  const v = view.value;
+  view.value = { ...v, w: Math.min(1200, Math.max(15, v.w * factor)) };
+}
+
+export interface Built {
+  laser: LaserResult | null;
+  solid: SolidResult | null;
+  checks: Check[];
+}
+
+/** Resultado de fabricar el diseño actual: se recalcula solo cuando cambia el diseño. */
+export const built = computed<Built>(() => {
+  const d = doc.value;
+  if (!ready.value) return { laser: null, solid: null, checks: [] };
+  try {
+    if (d.mode === 'laser') {
+      const laser = buildLaser(d);
+      return { laser, solid: null, checks: checkLaser(d, laser) };
+    }
+    const solid = buildSolid(d);
+    return { laser: null, solid, checks: checkSolid(d, solid) };
+  } catch (e) {
+    console.error(e);
+    return { laser: null, solid: null, checks: [{ level: 'stop', key: 'check.error' }] };
+  }
+});
+
+export const canExport = computed(() => built.value.checks.length > 0 && !built.value.checks.some((c) => c.level === 'stop'));

@@ -1,0 +1,63 @@
+# Forxa
+
+App web de diseño para impresora 3D y cortadora láser, para alumnado desde 3.º de Primaria.
+«Forxa» es un nombre provisional. Lee también `README.md`.
+
+## Principios (decididos por el autor, no negociables)
+
+- **Local first, privacy first, open source.** Web 100 % estática: sin backend, sin cuentas, sin analítica,
+  sin peticiones a terceros. Fuentes y librerías van dentro del build (nada de CDN ni Google Fonts).
+- **Sin `localStorage` ni `sessionStorage`.** Los proyectos se guardan como archivo `.forxa.json`.
+- **Usuario final: niños de 8 a 12 años**, en tablets, Chromebooks y ordenadores (no móviles).
+  Objetivos táctiles ≥ 44 px, lenguaje llano, todo usable con dedo, ratón y teclado.
+- **Castellano y gallego** siempre a la vez: cada texto nuevo va en los dos diccionarios de `src/i18n.ts`.
+- Estilo visual EDUmind-Alumno (tokens en `src/styles.css`): Fraunces + Space Grotesk, radios y sombras suaves.
+- Todas las medidas son milímetros reales.
+
+## Comandos
+
+```sh
+npm install
+npm run dev      # desarrollo, accesible en red local
+npm test         # motor de geometría, exportación y encajes (vitest, rápido)
+npm run build    # comprueba tipos y genera dist/
+npm run smoke    # build + tres recorridos en Chromium sin pantalla (scripts/smoke*.mjs)
+```
+
+`npm run smoke` necesita `npx playwright install chromium`. Si la máquina no tiene las librerías de sistema
+de Chromium ni permisos para instalarlas, ver `scripts/env.sh`.
+
+Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
+
+## Arquitectura
+
+- `src/core/` — sin interfaz, probado en `test/core.test.ts`:
+  - `types.ts` modelo (`Doc`, `Shape`, `Joint`). `shapes.ts` contornos de cada figura.
+  - `engine.ts` booleanas y extrusión con manifold-3d (WASM). Todo objeto WASM pasa por `Scope` y se libera.
+  - `joints.ts` encajes (pestaña/ranura de base, pie cruzado); las ranuras derivan de `doc.thickness` + `doc.fit`.
+  - `exporters.ts` SVG láser (rojo = corte, negro = grabado), STL binario, proyecto JSON (validado al abrir).
+  - `checks.ts` revisión antes de fabricar.
+- `src/state.ts` — señales (Preact signals). Llamar a `checkpoint()` ANTES de cada cambio para el deshacer.
+  Los cambios de figuras pasan por `setShapes`/`patchShape`/`patchDoc`, que mantienen los encajes al día.
+- `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` vista 3D (three.js) y simulación láser;
+  `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
+- `src/stamps.ts` biblioteca de formas; `src/challenges.ts` retos guiados que se comprueban solos.
+
+Modelo mental: cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` y los agujeros
+lo atraviesan todo. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
+invierte al construir el sólido.
+
+## Despliegue
+
+`npm run build` y servir `dist/` como estático en cualquier ruta (`base: './'`). El `.wasm` debe servirse
+como `application/wasm`.
+
+## Pendiente y sin verificar
+
+- **No probado en máquinas reales.** Falta cortar/imprimir una prueba: convenio de colores en el software de
+  Mr Beam, y holgura real de los encajes (`fit`, ahora 0).
+- Medidas de máquina supuestas: impresora 220 × 220 × 250 mm, láser 500 × 390 mm (`src/core/types.ts`).
+  Confirmar modelo exacto de la Creality y de la Mr Beam dreamcut [x].
+- Licencia: `package.json` dice AGPL-3.0-or-later como propuesta; falta confirmarla y añadir `LICENSE`.
+- Ideas siguientes: pieza de calibración de holgura, dos pestañas en piezas anchas, selección múltiple,
+  funcionamiento sin conexión (PWA), más retos. IA local: solo como módulo opcional, nunca requisito.

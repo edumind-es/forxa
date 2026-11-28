@@ -1,0 +1,43 @@
+# Forxa
+
+Diseño para impresora 3D y cortadora láser pensado para el aula (desde 3.º de Primaria).
+Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
+
+- **Local y privado**: es una web estática. Todo el cálculo ocurre en el navegador; no hay
+  servidor de aplicación, cuentas, analítica ni peticiones a terceros (fuentes y librerías van incluidas).
+- **Crea y edita**: figuras básicas, texto, biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
+- **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
+- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado).
+- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas.
+- **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
+
+## Desarrollo
+
+```sh
+npm install
+npm run dev      # servidor de desarrollo, accesible en la red local
+npm test         # pruebas del motor de geometría y de la exportación
+npm run smoke    # compila y hace un reto completo en un navegador sin pantalla
+```
+
+`npm run smoke` necesita Chromium (`npx playwright install chromium`). En máquinas sin sus
+librerías de sistema, ver `scripts/env.sh`.
+
+## Despliegue
+
+```sh
+npm run build
+```
+
+Copiar la carpeta `dist/` al servidor web (nginx, Caddy, Apache…). Funciona en cualquier
+ruta sin configuración. El servidor debe servir `.wasm` como `application/wasm`
+(nginx y Caddy lo hacen por defecto).
+
+## Estructura
+
+- `src/core/` — modelo, figuras, motor (manifold-3d), exportadores y revisiones. Sin interfaz; probado en `test/`.
+- `src/ui/` — interfaz (Preact).
+- `src/challenges.ts` — retos guiados. `src/i18n.ts` — textos.
+
+Las medidas por defecto de las máquinas (220 × 220 × 250 mm y 500 × 390 mm) se cambian en
+«Máquinas» y están en `src/core/types.ts`.

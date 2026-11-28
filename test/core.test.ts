@@ -1,0 +1,241 @@
+import { readFileSync } from 'node:fs';
+import opentype from 'opentype.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { checkLaser, checkSolid } from '../src/core/checks';
+import { buildLaser, buildSolid, initEngine } from '../src/core/engine';
+import { laserSvg, parseProject, projectJson, solidStl } from '../src/core/exporters';
+import { fitText, makeShape, setFont, worldContours } from '../src/core/shapes';
+import { emptyDoc, type Doc } from '../src/core/types';
+
+beforeAll(async () => {
+  await initEngine();
+  const buf = readFileSync('node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff');
+  setFont(opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)));
+});
+
+/** Llavero: placa 50×20, agujero de 5 mm y nombre en relieve. */
+function keyring(): Doc {
+  const doc = emptyDoc('print');
+  const plate = { ...makeShape('rect', 100, 100), w: 50, h: 20, radius: 4 };
+  const hole = { ...makeShape('ellipse', 81, 100), w: 5, h: 5, hole: true };
+  const name = fitText({ ...makeShape('text', 105, 100), text: 'Uxía', h: 9 });
+  doc.shapes = [plate, hole, name];
+  return doc;
+}
+
+describe('figuras', () => {
+  it('miden exactamente lo que dicen', () => {
+    for (const kind of ['rect', 'ellipse', 'polygon', 'star', 'heart'] as const) {
+      const s = { ...makeShape(kind, 0, 0), w: 40, h: 20 };
+      const xs = worldContours(s).flat().map((p) => p[0]);
+      const ys = worldContours(s).flat().map((p) => p[1]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(40, 1);
+      expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(20, 1);
+    }
+  });
+  it('el texto tiene letras con acentos y su alto en mm', () => {
+    const s = fitText({ ...makeShape('text', 0, 0), text: 'Ñandú', h: 12 });
+    const ys = worldContours(s).flat().map((p) => p[1]);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(12, 3);
+    expect(s.w).toBeGreaterThan(20);
+  });
+});
+
+describe('impresión 3D', () => {
+  it('construye un llavero de una sola pieza con relieve', () => {
+    const doc = keyring();
+    const r = buildSolid(doc)!;
+    expect(r.size[0]).toBeCloseTo(50, 1);
+    expect(r.size[1]).toBeCloseTo(20, 1);
+    expect(r.size[2]).toBeCloseTo(5, 3);
+    expect(r.pieces).toBe(1);
+    // placa menos agujero, más algo de relieve
+    const plate = (50 * 20 - (16 - Math.PI * 4) * 1 - Math.PI * 2.5 ** 2) * 3 / 1000;
+    expect(r.volume).toBeGreaterThan(plate);
+    expect(r.volume).toBeLessThan(plate + 0.5);
+    expect(checkSolid(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+  });
+  it('exporta un STL binario coherente', () => {
+    const r = buildSolid(keyring())!;
+    const stl = solidStl(r);
+    const tris = new DataView(stl).getUint32(80, true);
+    expect(tris).toBe(r.indices.length / 3);
+    expect(stl.byteLength).toBe(84 + tris * 50);
+  });
+  it('avisa de piezas sueltas, de tamaño y de diseño vacío', () => {
+    const doc = keyring();
+    doc.shapes.push({ ...makeShape('star', 200, 100) });
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.loose');
+    doc.shapes[0].w = 400;
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.tooBigPrint');
+    expect(checkSolid(emptyDoc(), buildSolid(emptyDoc()))[0].level).toBe('stop');
+  });
+  it('avisa de paredes demasiado finas', () => {
+    const doc = emptyDoc();
+    doc.shapes = [{ ...makeShape('rect', 0, 0), w: 40, h: 0.5 }];
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.thinPrint');
+    doc.shapes = [fitText({ ...makeShape('text', 0, 0), text: 'Hola', h: 3 })];
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.thinPrint');
+  });
+});
+
+describe('corte láser', () => {
+  it('separa corte y grabado y exporta en milímetros', () => {
+    const doc = { ...keyring(), mode: 'laser' as const };
+    const r = buildLaser(doc);
+    expect(r.cut.length).toBe(2); // contorno + agujero
+    expect(r.engrave.length).toBeGreaterThan(3);
+    expect(r.pieces).toBe(1);
+    const svg = laserSvg(r);
+    expect(svg).toContain('width="52mm" height="22mm" viewBox="0 0 52 22"');
+    expect(svg).toContain('stroke="#ff0000"');
+    expect(svg).toContain('fill="#000000"');
+    expect(checkLaser(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+  });
+  it('une las figuras que se tocan en un solo contorno', () => {
+    const doc = emptyDoc('laser');
+    doc.shapes = [makeShape('ellipse', 0, 0), makeShape('ellipse', 20, 0)];
+    expect(buildLaser(doc).cut.length).toBe(1);
+  });
+});
+
+describe('proyectos', () => {
+  it('se guardan y se vuelven a abrir', () => {
+    const doc = keyring();
+    const back = parseProject(projectJson(doc))!;
+    expect(back.shapes.length).toBe(3);
+    expect(back.shapes[2].text).toBe('Uxía');
+    expect(buildSolid(back)!.volume).toBeCloseTo(buildSolid(doc)!.volume, 5);
+  });
+  it('rechaza archivos que no son proyectos', () => {
+    expect(parseProject('{"hola":1}')).toBeNull();
+    expect(parseProject('no es json')).toBeNull();
+  });
+});
+
+import { mergeContours } from '../src/core/engine';
+import { makePathShape, simplify } from '../src/core/shapes';
+import { stampContours, stamps } from '../src/stamps';
+
+describe('dibujos libres, biblioteca y archivos importados', () => {
+  it('todas las formas de la biblioteca son una sola pieza dentro de su cuadro', () => {
+    for (const s of stamps) {
+      const contours = stampContours(s.id);
+      expect(contours.length, s.id).toBeGreaterThan(0);
+      const doc = emptyDoc();
+      doc.shapes = [makePathShape(contours)!];
+      const r = buildSolid(doc)!;
+      expect(r.pieces, s.id).toBe(1);
+      expect(Math.max(r.size[0], r.size[1]), s.id).toBeLessThanOrEqual(100.01);
+    }
+  });
+  it('un dibujo que se cruza a sí mismo se convierte en una figura válida', () => {
+    const eight = mergeContours([{ contours: [[[0, 0], [20, 20], [20, 0], [0, 20]]] }]);
+    const doc = emptyDoc();
+    doc.shapes = [makePathShape(eight)!];
+    expect(buildSolid(doc)!.volume).toBeCloseTo((2 * 100 * 3) / 1000, 3);
+  });
+  it('una figura libre conserva su tamaño, se guarda y se abre igual', () => {
+    const s = makePathShape([[[10, 10], [70, 10], [70, 40], [10, 40]]])!;
+    expect([s.x, s.y, s.w, s.h]).toEqual([40, 25, 60, 30]);
+    const doc = emptyDoc();
+    doc.shapes = [{ ...s, w: 30 }];
+    const back = parseProject(projectJson(doc))!;
+    expect(buildSolid(back)!.size[0]).toBeCloseTo(30, 3);
+  });
+  it('fusiona los archivos con agujeros (regla par-impar) y limita su tamaño', () => {
+    const ring = mergeContours([{ contours: [[[0, 0], [10, 0], [10, 10], [0, 10]], [[3, 3], [7, 3], [7, 7], [3, 7]]] }], 'EvenOdd');
+    expect(ring.length).toBe(2);
+    const circle = Array.from({ length: 5000 }, (_, i) => [50 * Math.cos(i / 5000 * 6.2832), 50 * Math.sin(i / 5000 * 6.2832)] as [number, number]);
+    const few = mergeContours([{ contours: [circle] }], 'NonZero', 500);
+    expect(few[0].length).toBeLessThanOrEqual(500);
+    expect(simplify([[0, 0], [5, 0.001], [10, 0], [10, 10]], 0.05).length).toBe(3);
+  });
+});
+
+import { addFoot, addTab, findSeat, jointEnv, removeJoint, syncJoints } from '../src/core/joints';
+
+describe('encajes: piezas que se quedan de pie', () => {
+  const pine = () => ({ ...makePathShape(stampContours('pine'))!, id: 'pino', x: 50, y: 50, w: 32, h: 40 });
+  const laserDoc = (shapes: any[]) => ({ ...emptyDoc('laser'), shapes });
+
+  it('la pestaña sobresale el grosor del material y su ranura mide lo mismo', () => {
+    const { doc, socketId } = addTab(laserDoc([pine()]), 'pino')!;
+    const r = buildLaser(doc);
+    const socket = doc.shapes.find((s) => s.id === socketId)!;
+    const piece = doc.shapes.find((s) => s.id === 'pino')!;
+    expect(socket.hole).toBe(true);
+    expect(socket.h).toBe(3);
+    expect(socket.w).toBe(piece.joint!.w);
+    // Solo la pieza se corta (la ranura suelta no es pieza): 40 de alto + 3 de pestaña.
+    expect(r.pieces).toBe(1);
+    expect(r.box!.y1 - r.box!.y0).toBeCloseTo(43, 2);
+    expect(checkLaser(doc, r).map((c) => c.key)).not.toContain('check.noSocket');
+  });
+
+  it('la ranura dentro de una base hace un agujero exacto y todo cambia con el grosor', () => {
+    const base = { ...makeShape('rect', 50, 120), id: 'suelo', w: 100, h: 60 };
+    let { doc, socketId } = addTab(laserDoc([base, pine()]), 'pino')!;
+    doc = { ...doc, shapes: doc.shapes.map((s) => (s.id === socketId ? { ...s, x: 50, y: 120 } : s)) };
+    const area = (d: Doc) => {
+      const r = buildLaser(d);
+      // área del suelo = contorno exterior menos agujero
+      const poly = (c: number[][]) => Math.abs(c.reduce((a, p, i) => a + p[0] * c[(i + 1) % c.length][1] - c[(i + 1) % c.length][0] * p[1], 0) / 2);
+      const hole = r.cut.map(poly).sort((a, b) => a - b)[0];
+      return { hole, r };
+    };
+    const w = doc.shapes.find((s) => s.id === 'pino')!.joint!.w;
+    expect(area(doc).hole).toBeCloseTo(w * 3, 3);
+    const thicker = syncJoints({ ...doc, thickness: 4, fit: -0.1 });
+    expect(area(thicker).hole).toBeCloseTo((w - 0.1) * 3.9, 3);
+    expect(area(thicker).r.box!.y0).toBeCloseTo(30, 2);
+    // la pestaña ahora mide 4 mm: el pino llega hasta y = 70 + 4
+    const pineOnly = buildLaser({ ...thicker, shapes: thicker.shapes.filter((s) => s.id === 'pino') });
+    expect(pineOnly.box!.y1).toBeCloseTo(74, 2);
+  });
+
+  it('el pie cruzado: dos piezas con ranuras del grosor del material que suman la altura del pie', () => {
+    const doc = addFoot(laserDoc([pine()]), 'pino')!;
+    const piece = doc.shapes.find((s) => s.id === 'pino')!;
+    const foot = doc.shapes.find((s) => s.joint?.type === 'notch')!;
+    expect(piece.joint!.type).toBe('slot');
+    expect(foot.h).toBeCloseTo(piece.joint!.d + foot.joint!.d, 5);
+    const r = buildLaser(doc);
+    expect(r.pieces).toBe(2);
+    const whole = buildLaser(laserDoc([pine(), { ...foot, joint: undefined }]));
+    const poly = (c: number[][]) => Math.abs(c.reduce((a, p, i) => a + p[0] * c[(i + 1) % c.length][1] - c[(i + 1) % c.length][0] * p[1], 0) / 2);
+    const total = (x: { cut: number[][][] }) => x.cut.map(poly).reduce((a, b) => a + b, 0);
+    // cada ranura quita grosor × profundidad
+    expect(total(whole) - total(r)).toBeCloseTo(3 * piece.joint!.d * 2, 1);
+  });
+
+  it('busca material donde apoyar el encaje (en un banco, una pata y no el hueco)', () => {
+    const bench = { ...makePathShape(stampContours('bench'))!, id: 'banco', w: 60, h: 40 };
+    expect(Math.abs(findSeat(bench, 2, 18)!)).toBeGreaterThan(15);
+    const { doc } = addTab(laserDoc([bench]), 'banco')!;
+    expect(buildLaser(doc).pieces).toBe(1);
+    expect(doc.shapes[0].joint!.w).toBeLessThan(6);
+    expect(checkLaser(doc, buildLaser(doc)).map((c) => c.key)).not.toContain('check.thinLaser');
+  });
+
+  it('en 3D la ranura lleva holgura y la pieza toma la altura del material', () => {
+    const d = { ...emptyDoc('print'), shapes: [{ ...pine(), height: 6 }] };
+    expect(jointEnv(d).slot).toBe(3.2);
+    const { doc } = addTab(d, 'pino')!;
+    expect(doc.shapes[0].height).toBe(3);
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).not.toContain('check.jointHeight');
+    const tall = { ...doc, shapes: doc.shapes.map((s) => (s.id === 'pino' ? { ...s, height: 6 } : s)) };
+    expect(checkSolid(tall, buildSolid(tall)).map((c) => c.key)).toContain('check.jointHeight');
+  });
+
+  it('quitar el encaje se lleva la ranura; guardar y abrir conserva el vínculo', () => {
+    const { doc } = addTab(laserDoc([pine()]), 'pino')!;
+    expect(removeJoint(doc, 'pino').shapes.length).toBe(1);
+    const back = parseProject(projectJson(doc))!;
+    const piece = back.shapes.find((s) => s.joint?.type === 'tab')!;
+    expect(back.shapes.find((s) => s.joint?.type === 'socket')!.joint!.of).toBe(piece.id);
+    expect(back.thickness).toBe(3);
+    const orphan = { ...doc, shapes: doc.shapes.filter((s) => s.joint?.type !== 'socket') };
+    expect(checkLaser(orphan, buildLaser(orphan)).map((c) => c.key)).toContain('check.noSocket');
+  });
+});

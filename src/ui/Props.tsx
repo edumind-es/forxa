@@ -1,0 +1,167 @@
+import type { ComponentChildren } from 'preact';
+import type { Shape } from '../core/types';
+import { num, t } from '../i18n';
+import { checkpoint, doc, duplicateSelected, footSelected, patchDoc, patchShape, removeSelected, selected, tabSelected, unjointSelected } from '../state';
+import { Icon } from './Icons';
+
+function Stepper(p: { label: string; value: number; step?: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
+  const step = p.step ?? 1;
+  const set = (v: number) => {
+    if (!isFinite(v)) return;
+    const clamped = Math.min(p.max, Math.max(p.min, +v.toFixed(2)));
+    if (clamped === p.value) return;
+    checkpoint();
+    p.onChange(clamped);
+  };
+  const id = 'f-' + p.label.replace(/\W+/g, '-');
+  return (
+    <div class="field">
+      <label for={id}>{p.label}</label>
+      <div class="stepper">
+        <button type="button" onClick={() => set(p.value - step)} aria-label={`${p.label} −`} disabled={p.value <= p.min}><Icon name="minus" /></button>
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          value={num(p.value, 2)}
+          onChange={(e) => {
+            const el = e.currentTarget;
+            set(parseFloat(el.value.replace(',', '.').replace('−', '-')));
+            el.value = num(p.value, 2);
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        />
+        {p.unit && <span class="unit">{p.unit}</span>}
+        <button type="button" onClick={() => set(p.value + step)} aria-label={`${p.label} +`} disabled={p.value >= p.max}><Icon name="plus" /></button>
+      </div>
+    </div>
+  );
+}
+
+function Choice<T extends string>(p: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <div class="field">
+      <span class="field-label">{p.label}</span>
+      <div class="segmented" role="group" aria-label={p.label}>
+        {p.options.map(([v, text]) => (
+          <button
+            type="button"
+            class={v === p.value ? 'on' : ''}
+            aria-pressed={v === p.value}
+            onClick={() => {
+              if (v === p.value) return;
+              checkpoint();
+              p.onChange(v);
+            }}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Encajes: lo que hace que una pieza plana se quede de pie. */
+function JointBox({ s }: { s: Shape }) {
+  const j = s.joint;
+  const setJoint = (patch: Partial<NonNullable<Shape['joint']>>) => patchShape(s.id, { joint: { ...j!, ...patch } });
+  const thickness = (
+    <Stepper label={t('joint.thickness')} value={doc.value.thickness} step={0.5} min={1} max={20} unit="mm" onChange={(v) => patchDoc({ thickness: v })} />
+  );
+  if (!j) {
+    if (s.hole || s.kind === 'text') return null;
+    return (
+      <div class="joint-box">
+        <h3>{t('joint.title')}</h3>
+        <button type="button" class="btn" onClick={tabSelected}><Icon name="tab" /> {t('joint.tab')}</button>
+        <button type="button" class="btn" onClick={footSelected}><Icon name="foot" /> {t('joint.foot')}</button>
+      </div>
+    );
+  }
+  const info = { tab: 'joint.tabInfo', slot: 'joint.slotInfo', notch: 'joint.footInfo', socket: 'joint.socketInfo' }[j.type];
+  const reach = Math.floor(s.w / 2);
+  return (
+    <div class="joint-box">
+      <h3>{t('joint.title')}</h3>
+      <p class="hint">{t(info)}</p>
+      {j.type === 'tab' && <Stepper label={t('joint.width')} value={j.w} min={3} max={Math.max(3, Math.floor(s.w))} unit="mm" onChange={(w) => setJoint({ w })} />}
+      {j.type !== 'socket' && <Stepper label={t('joint.pos')} value={j.x} min={-reach} max={reach} unit="mm" onChange={(x) => setJoint({ x })} />}
+      {thickness}
+      <button type="button" class="btn" onClick={unjointSelected}><Icon name="close" /> {t('joint.remove')}</button>
+    </div>
+  );
+}
+
+export function Props() {
+  const s = selected.value;
+  const mode = doc.value.mode;
+  let body: ComponentChildren = <p class="hint">{t('props.none')}</p>;
+  let title = t('props.title');
+  if (s) {
+    const set = (patch: Partial<Shape>) => patchShape(s.id, patch);
+    const socket = s.joint?.type === 'socket';
+    const foot = s.joint?.type === 'notch';
+    title = socket ? t('kind.socket') : foot ? t('kind.foot') : t('kind.' + s.kind);
+    body = (
+      <>
+        {s.kind === 'text' && (
+          <div class="field">
+            <label for="f-text">{t('props.text')}</label>
+            <input
+              id="f-text"
+              class="text-input"
+              type="text"
+              maxLength={40}
+              value={s.text}
+              onFocus={() => checkpoint()}
+              onInput={(e) => set({ text: e.currentTarget.value })}
+              onKeyDown={(e) => e.stopPropagation()}
+            />
+          </div>
+        )}
+        {s.kind === 'text' && <Stepper label={t('props.size')} value={s.h} min={2} max={300} unit="mm" onChange={(h) => set({ h })} />}
+        {s.kind !== 'text' && !socket && <Stepper label={t('props.width')} value={s.w} min={1} max={1000} unit="mm" onChange={(w) => set({ w })} />}
+        {/* El alto de un pie y el tamaño de una ranura dependen del encaje: no se cambian a mano. */}
+        {s.kind !== 'text' && !socket && !foot && <Stepper label={t('props.height')} value={s.h} min={1} max={1000} unit="mm" onChange={(h) => set({ h })} />}
+        {s.kind === 'rect' && !socket && (
+          <Stepper label={t('props.radius')} value={s.radius ?? 0} min={0} max={Math.floor(Math.min(s.w, s.h) / 2)} unit="mm" onChange={(radius) => set({ radius })} />
+        )}
+        {(s.kind === 'polygon' || s.kind === 'star') && (
+          <Stepper label={t(s.kind === 'star' ? 'props.points' : 'props.sides')} value={s.sides ?? 5} min={3} max={12} onChange={(sides) => set({ sides })} />
+        )}
+        <Stepper label={t('props.rot')} value={s.rot} step={15} min={-360} max={360} unit="°" onChange={(rot) => set({ rot })} />
+        {!s.joint && (
+          <Choice
+            label={t('props.role')}
+            value={s.hole ? 'hole' : 'solid'}
+            options={[['solid', t('props.solid')], ['hole', t('props.hole')]]}
+            onChange={(v) => set({ hole: v === 'hole' })}
+          />
+        )}
+        {!s.hole && mode === 'print' && (
+          <Stepper label={t('props.tall')} value={s.height} min={0.2} max={doc.value.printer.h} unit="mm" onChange={(height) => set({ height })} />
+        )}
+        {!s.hole && !s.joint && mode === 'laser' && (
+          <Choice
+            label={t('props.laser')}
+            value={s.laser}
+            options={[['cut', t('props.cut')], ['engrave', t('props.engrave')]]}
+            onChange={(laser) => set({ laser })}
+          />
+        )}
+        <JointBox s={s} />
+        <div class="row-actions">
+          <button type="button" class="btn" onClick={duplicateSelected}><Icon name="copy" /> {t('props.duplicate')}</button>
+          <button type="button" class="btn danger" onClick={removeSelected}><Icon name="trash" /> {t('props.delete')}</button>
+        </div>
+      </>
+    );
+  }
+  return (
+    <section class="panel props" aria-labelledby="props-h">
+      <h2 id="props-h">{title}</h2>
+      {body}
+    </section>
+  );
+}
