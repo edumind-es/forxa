@@ -239,3 +239,51 @@ describe('encajes: piezas que se quedan de pie', () => {
     expect(checkLaser(orphan, buildLaser(orphan)).map((c) => c.key)).toContain('check.noSocket');
   });
 });
+
+import { simplifyClosed } from '../src/core/shapes';
+import { dictionaries } from '../src/i18n';
+
+describe('fluidez: contornos ligeros', () => {
+  it('un texto usa pocos puntos por letra sin perder su forma', () => {
+    const s = fitText({ ...makeShape('text', 0, 0), text: 'Obradoiro de fabricar 26', h: 10 });
+    const pts = worldContours(s).reduce((n, c) => n + c.length, 0);
+    // Antes de aligerar salían unos 200 puntos por letra.
+    expect(pts / 23).toBeLessThan(100);
+    expect(worldContours(s).every((c) => c.length >= 3)).toBe(true);
+  });
+  it('aligerar un contorno cerrado conserva sus esquinas', () => {
+    const square: [number, number][] = [];
+    for (let i = 0; i < 40; i++) square.push([i / 4, 0]);
+    for (let i = 0; i < 40; i++) square.push([10, i / 4]);
+    for (let i = 0; i < 40; i++) square.push([10 - i / 4, 10]);
+    for (let i = 0; i < 40; i++) square.push([0, 10 - i / 4]);
+    const slim = simplifyClosed(square, 0.01);
+    expect(slim.length).toBe(4);
+    expect(slim).toEqual(expect.arrayContaining([[0, 0], [10, 0], [10, 10], [0, 10]]));
+  });
+});
+
+describe('figuras tapadas', () => {
+  const plate = { ...makeShape('rect', 100, 100), w: 60, h: 40 };
+  const star = { ...makeShape('star', 100, 100), w: 20, h: 20 };
+  it('en láser avisa si una figura de corte queda dentro de otra de corte', () => {
+    const doc = { ...emptyDoc('laser'), shapes: [plate, star] };
+    expect(checkLaser(doc, buildLaser(doc)).map((c) => c.key)).toContain('check.hiddenLaser');
+    for (const fix of [{ laser: 'engrave' as const }, { hole: true }, { x: 131 }]) {
+      const ok = { ...doc, shapes: [plate, { ...star, ...fix }] };
+      expect(checkLaser(ok, buildLaser(ok)).map((c) => c.key)).not.toContain('check.hiddenLaser');
+    }
+  });
+  it('en 3D avisa si queda tapada por otra igual de alta, y no si sobresale', () => {
+    const doc = { ...emptyDoc('print'), shapes: [plate, star] };
+    expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.hiddenPrint');
+    const relief = { ...doc, shapes: [plate, { ...star, height: 5 }] };
+    expect(checkSolid(relief, buildSolid(relief))).toEqual([{ level: 'ok', key: 'check.ok' }]);
+  });
+});
+
+describe('idiomas', () => {
+  it('castellano y gallego tienen exactamente los mismos textos', () => {
+    expect(Object.keys(dictionaries.gl).sort()).toEqual(Object.keys(dictionaries.es).sort());
+  });
+});

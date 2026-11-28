@@ -29,7 +29,6 @@ function Stepper(p: { label: string; value: number; step?: number; min: number; 
             set(parseFloat(el.value.replace(',', '.').replace('−', '-')));
             el.value = num(p.value, 2);
           }}
-          onKeyDown={(e) => e.stopPropagation()}
         />
         {p.unit && <span class="unit">{p.unit}</span>}
         <button type="button" onClick={() => set(p.value + step)} aria-label={`${p.label} +`} disabled={p.value >= p.max}><Icon name="plus" /></button>
@@ -116,7 +115,6 @@ export function Props() {
               value={s.text}
               onFocus={() => checkpoint()}
               onInput={(e) => set({ text: e.currentTarget.value })}
-              onKeyDown={(e) => e.stopPropagation()}
             />
           </div>
         )}

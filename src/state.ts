@@ -1,4 +1,4 @@
-import { computed, signal } from '@preact/signals';
+import { computed, effect, signal } from '@preact/signals';
 import { checkLaser, checkSolid, type Check } from './core/checks';
 import { buildLaser, buildSolid, type LaserResult, type SolidResult } from './core/engine';
 import { addFoot, addTab, removeJoint, syncJoints } from './core/joints';
@@ -200,10 +200,33 @@ export interface Built {
   checks: Check[];
 }
 
-/** Resultado de fabricar el diseño actual: se recalcula solo cuando cambia el diseño. */
-export const built = computed<Built>(() => {
+/**
+ * Diseño con el que se calcula la pieza. Normalmente es el diseño actual; si el último cálculo fue lento
+ * (textos largos, muchas figuras, un aparato modesto), se espera a una pausa para no frenar el dedo:
+ * el tablero se mueve al instante y la vista «Así quedará» se pone al día al parar.
+ */
+const buildDoc = signal<Doc>(doc.value);
+/** Lo que tardó el último cálculo (ms) */
+let lastCost = 0;
+/** Por encima de esto, calcular en cada movimiento se nota (un fotograma son 16 ms). */
+const SLOW_MS = 12;
+const PAUSE_MS = 90;
+let timer: ReturnType<typeof setTimeout> | undefined;
+effect(() => {
   const d = doc.value;
+  clearTimeout(timer);
+  if (lastCost < SLOW_MS) buildDoc.value = d;
+  else timer = setTimeout(() => (buildDoc.value = doc.value), PAUSE_MS);
+});
+
+/** La vista previa todavía no refleja el último cambio (se está esperando a una pausa). */
+export const stale = computed(() => buildDoc.value !== doc.value);
+
+/** Resultado de fabricar el diseño: se recalcula solo cuando cambia el diseño. */
+export const built = computed<Built>(() => {
+  const d = buildDoc.value;
   if (!ready.value) return { laser: null, solid: null, checks: [] };
+  const t0 = performance.now();
   try {
     if (d.mode === 'laser') {
       const laser = buildLaser(d);
@@ -214,6 +237,8 @@ export const built = computed<Built>(() => {
   } catch (e) {
     console.error(e);
     return { laser: null, solid: null, checks: [{ level: 'stop', key: 'check.error' }] };
+  } finally {
+    lastCost = performance.now() - t0;
   }
 });
 

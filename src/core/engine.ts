@@ -25,6 +25,8 @@ export interface LaserResult {
   /** mm² de zonas demasiado finas en las piezas cortadas */
   thin: number;
   pieces: number;
+  /** Figuras que no cambian nada porque otra las tapa entera */
+  hidden: number;
 }
 
 export interface SolidResult {
@@ -38,6 +40,8 @@ export interface SolidResult {
   volume: number;
   thin: number;
   minHeight: number;
+  /** Figuras que no cambian nada porque otra las tapa entera */
+  hidden: number;
 }
 
 /** Lleva la cuenta de los objetos WASM para liberarlos siempre al terminar. */
@@ -95,6 +99,28 @@ function boxOf(contours: Pt[][]): Box2 | null {
 }
 
 /**
+ * Cuenta las figuras que quedan totalmente tapadas por otras: están en el diseño pero no cambian nada
+ * en la pieza (un círculo «cortar» dentro de una placa «cortar», una estrella igual de alta que su base…).
+ * `covers(o, s)` dice si la figura `o` puede tapar a `s`.
+ */
+function hiddenCount(sc: Scope, shapes: Shape[], covers: (o: Shape, s: Shape) => boolean, env: JointEnv): number {
+  if (shapes.length < 2 || shapes.length > 60) return 0;
+  const reach = (s: Shape) => Math.hypot(s.w, s.h) / 2;
+  let n = 0;
+  for (const s of shapes) {
+    if (s.joint) continue;
+    const others = shapes.filter((o) => o !== s && covers(o, s) && Math.hypot(o.x - s.x, o.y - s.y) < reach(o) + reach(s));
+    if (!others.length) continue;
+    const own = unionOf(sc, [s], false, env);
+    const rest = unionOf(sc, others, false, env);
+    if (!own || !rest) continue;
+    const area = own.area();
+    if (area > 0 && sc.keep(own.subtract(rest)).area() < Math.max(0.05, area * 0.002)) n++;
+  }
+  return n;
+}
+
+/**
  * Funde varios grupos de contornos en una sola silueta limpia (une los que suman y resta los que quitan).
  * Sirve para dibujos a mano, formas de la biblioteca y archivos importados.
  */
@@ -147,6 +173,7 @@ export function buildLaser(doc: Doc): LaserResult {
       box: boxOf([...cutPolys, ...engravePolys]),
       thin: cut ? thinArea(sc, cut, MIN_WALL_LASER) : 0,
       pieces: cut ? cut.decompose().map((p) => sc.keep(p)).length : 0,
+      hidden: hiddenCount(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'cut'), () => true, env),
     };
   } finally {
     sc.free();
@@ -205,6 +232,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       volume: solid.volume() / 1000,
       thin: thinArea(sc, footprint, MIN_WALL_PRINT),
       minHeight: minH,
+      hidden: hiddenCount(sc, solids, (o, s) => o.height >= s.height, env),
     };
   } finally {
     sc.free();

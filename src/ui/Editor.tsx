@@ -51,6 +51,8 @@ export function Editor() {
     pointers.current.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.current.size === 2) {
       const [a, c] = [...pointers.current.values()];
+      // Un segundo dedo convierte el gesto en zoom: si se estaba dibujando, ese trazo se abandona.
+      setStroke(null);
       gesture.current = { type: 'pinch', dist: Math.hypot(a[0] - c[0], a[1] - c[1]), origW: view.value.w };
     } else gesture.current = g;
   };

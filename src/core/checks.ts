@@ -26,6 +26,7 @@ export function checkLaser(doc: Doc, r: LaserResult): Check[] {
     out.push({ level: 'stop', key: 'check.tooBigLaser', vars: { w: doc.laser.w, d: doc.laser.d } });
   if (!r.cut.length) out.push({ level: 'warn', key: 'check.noCut' });
   if (r.thin > THIN_LIMIT) out.push({ level: 'warn', key: 'check.thinLaser' });
+  if (r.hidden) out.push({ level: 'warn', key: 'check.hiddenLaser' });
   out.push(...checkJoints(doc));
   if (!out.length) out.push({ level: 'ok', key: 'check.ok' });
   return out;
@@ -42,6 +43,7 @@ export function checkSolid(doc: Doc, r: SolidResult | null): Check[] {
   if (r.pieces > 1 && !doc.shapes.some((s) => s.joint)) out.push({ level: 'warn', key: 'check.loose', vars: { n: r.pieces } });
   if (r.minHeight < 0.6) out.push({ level: 'warn', key: 'check.tooFlat' });
   if (r.thin > THIN_LIMIT) out.push({ level: 'warn', key: 'check.thinPrint' });
+  if (r.hidden) out.push({ level: 'warn', key: 'check.hiddenPrint' });
   out.push(...checkJoints(doc));
   if (!out.length) out.push({ level: 'ok', key: 'check.ok' });
   return out;

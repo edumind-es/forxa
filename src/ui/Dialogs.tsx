@@ -14,7 +14,7 @@ export function Dialog(p: { title: string; onClose: () => void; children: Compon
     ref.current?.showModal();
   }, []);
   return (
-    <dialog ref={ref} class="dialog" onClose={p.onClose} onKeyDown={(e) => e.stopPropagation()} aria-labelledby="dlg-h">
+    <dialog ref={ref} class="dialog" onClose={p.onClose} onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); e.stopPropagation(); }} aria-labelledby="dlg-h">
       <header>
         <h2 id="dlg-h">{p.title}</h2>
         <button type="button" class="icon-btn" onClick={p.onClose} aria-label={t('dialog.close')}><Icon name="close" /></button>

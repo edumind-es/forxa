@@ -70,6 +70,24 @@ export function simplify(pts: Pt[], tol: number): Pt[] {
   return pts.filter((_, i) => keep[i]);
 }
 
+/**
+ * Como `simplify`, pero para un contorno cerrado (el último punto se une con el primero).
+ * Lo parte en dos mitades por el punto más lejano al inicio, para que ninguna empiece y acabe en el mismo sitio.
+ */
+export function simplifyClosed(pts: Pt[], tol: number): Pt[] {
+  // Si el contorno ya trae repetido el primer punto al final, sobra.
+  const ring = pts.length > 1 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 1e-9 ? pts.slice(0, -1) : pts;
+  if (ring.length < 5) return ring;
+  let far = 1, best = -1;
+  for (let i = 1; i < ring.length; i++) {
+    const d = Math.hypot(ring[i][0] - ring[0][0], ring[i][1] - ring[0][1]);
+    if (d > best) { best = d; far = i; }
+  }
+  const a = simplify(ring.slice(0, far + 1), tol);
+  const b = simplify([...ring.slice(far), ring[0]], tol);
+  return [...a.slice(0, -1), ...b.slice(0, -1)];
+}
+
 /** En los textos el ancho depende del alto y de las letras: lo recalcula. */
 export function fitText(s: Shape): Shape {
   if (s.kind !== 'text') return s;
@@ -95,6 +113,10 @@ function flattenCubic(out: Pt[], p0: Pt, c1: Pt, c2: Pt, p1: Pt, n = 8) {
   }
 }
 
+/** Desvío máximo al aligerar las letras, en unidades de una letra de 100 de alto. */
+const TEXT_TOLERANCE = 0.1;
+const TEXT_CACHE_MAX = 200;
+
 /** Contornos de un texto, centrados en el origen y con alto 1. */
 function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
   const hit = textCache.get(text);
@@ -102,8 +124,12 @@ function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
   const contours: Pt[][] = [];
   if (font && text.trim()) {
     let cur: Pt[] = [];
+    // Las curvas de la letra salen con muchos más puntos de los que hacen falta: se quitan los que no
+    // cambian la forma (tolerancia de 0,1 % del alto: 0,01 mm en una letra de 10 mm). Menos puntos =
+    // cálculo mucho más rápido en tablets y Chromebooks.
     const close = () => {
-      if (cur.length >= 3) contours.push(cur);
+      const slim = simplifyClosed(cur, TEXT_TOLERANCE);
+      if (slim.length >= 3) contours.push(slim);
       cur = [];
     };
     for (const c of font.getPath(text, 0, 0, 100).commands) {
@@ -131,7 +157,11 @@ function textGeometry(text: string): { contours: Pt[][]; aspect: number } {
       aspect: (x1 - x0) / h,
     };
   }
-  if (font) textCache.set(text, result);
+  if (font) {
+    // Al escribir se guarda una entrada por cada letra tecleada: se vacía antes de que crezca sin fin.
+    if (textCache.size >= TEXT_CACHE_MAX) textCache.clear();
+    textCache.set(text, result);
+  }
   return result;
 }
 

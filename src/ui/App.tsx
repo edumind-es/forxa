@@ -30,14 +30,15 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
+      // Guardar funciona también mientras se escribe en un campo (si no, el navegador ofrece guardar la página).
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (!document.querySelector('dialog[open]')) save(); return; }
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
       const s = selected.value;
       if (e.key === 'Escape') tool.value = 'select';
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
-      else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
       else if ((e.key === 'Delete' || e.key === 'Backspace') && s) { e.preventDefault(); removeSelected(); }
       else if (e.key.startsWith('Arrow') && s) {
         e.preventDefault();
