@@ -2,7 +2,10 @@
   "name": "forxa",
   "version": "0.1.0",
   "private": true,
-  "license": "AGPL-3.0-or-later",
+  "description": "Diseño para impresora 3D y cortadora láser pensado para el aula",
+  "license": "(AGPL-3.0-or-later OR EUPL-1.2)",
+  "author": "Luis Vilela Acuña <contacto@edumind.es>",
+  "homepage": "https://forxa.edumind.es",
   "type": "module",
   "scripts": {
     "dev": "vite --host",

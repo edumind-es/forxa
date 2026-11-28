@@ -148,6 +148,7 @@ h1, h2, h3, p { margin: 0; }
 .dialog legend { font-weight: 700; font-size: 0.9rem; padding: 0 6px; }
 .mini-field { display: grid; gap: 4px; flex: 1; font-size: 0.85rem; font-weight: 500; min-width: 0; }
 .mini-field input { width: 100%; }
+.dialog a { color: var(--accent); font-weight: 500; }
 .brand-line { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; color: var(--ink-3); }
 .ch-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .ch-list li { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); border-left: 6px solid var(--m-emocional); }

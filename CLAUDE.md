@@ -69,7 +69,9 @@ como `application/wasm`.
   Mr Beam, y holgura real de los encajes (`fit`, ahora 0).
 - Medidas de máquina supuestas: impresora 220 × 220 × 250 mm, láser 500 × 390 mm (`src/core/types.ts`).
   Confirmar modelo exacto de la Creality y de la Mr Beam dreamcut [x].
-- Licencia: `package.json` dice AGPL-3.0-or-later como propuesta; falta confirmarla y añadir `LICENSE`.
+- Licencia: doble AGPL-3.0-or-later / EUPL-1.2, como el resto de apps EDUmind (decidido por el autor el 2026-11-28).
+  Titular y contacto únicos: Luis Vilela Acuña, contacto@edumind.es. Al añadir o quitar una dependencia que acabe
+  en el build, regenerar `public/licencias.txt` con `node scripts/licencias.mjs` y actualizar `NOTICE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
 - Ideas siguientes: dos pestañas en piezas anchas, selección múltiple, alinear varias figuras entre sí, más retos

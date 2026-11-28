@@ -126,7 +126,13 @@ export function SettingsDialog(p: { onClose: () => void }) {
       <p class="hint">{t('settings.calibNote')}</p>
       <p class="hint">{t('settings.note')}</p>
       <p class="hint">{t('settings.about')}</p>
-      <p class="brand-line">Forxa · EDUmind® · Luis Vilela Acuña</p>
+      <p class="hint">
+        {t('settings.license')}{' '}
+        <a href="./licencias.txt" target="_blank" rel="noopener">{t('settings.thirdParty')}</a>
+        {' · '}
+        <a href="https://github.com/edumind-es" target="_blank" rel="noopener noreferrer">{t('settings.source')}</a>
+      </p>
+      <p class="brand-line">EDUMIND® · LUIS VILELA ACUÑA</p>
     </Dialog>
   );
 }

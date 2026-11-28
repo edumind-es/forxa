@@ -41,3 +41,11 @@ ruta sin configuración. El servidor debe servir `.wasm` como `application/wasm`
 
 Las medidas por defecto de las máquinas (220 × 220 × 250 mm y 500 × 390 mm) se cambian en
 «Máquinas» y están en `src/core/types.ts`.
+
+## Licencia
+
+Código: AGPL-3.0-or-later o EUPL-1.2, a tu elección (ver `LICENSE`, `NOTICE` y `TRADEMARKS.md`).
+Librerías y fuentes incluidas (MIT, Apache-2.0 y SIL OFL 1.1): `public/licencias.txt`.
+Mientras no haya repositorio público, el código se facilita escribiendo a contacto@edumind.es.
+
+EDUMIND® · LUIS VILELA ACUÑA
