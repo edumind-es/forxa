@@ -195,6 +195,12 @@ function fitBox(pts: Pt[], w: number, h: number): Pt[] {
 
 /** Contornos de la figura centrados en el origen y sin girar (mm, eje Y hacia abajo). */
 export function localContours(s: Shape): Pt[][] {
+  const cs = baseContours(s);
+  // Espejo: se voltea de lado a lado y se invierte el orden de los puntos para que el contorno siga «mirando» igual.
+  return s.flip ? cs.map((c) => c.map(([x, y]) => [-x, y] as Pt).reverse()) : cs;
+}
+
+function baseContours(s: Shape): Pt[][] {
   const { w, h } = s;
   switch (s.kind) {
     case 'rect':

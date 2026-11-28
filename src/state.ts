@@ -1,8 +1,8 @@
 import { computed, effect, signal } from '@preact/signals';
 import { checkLaser, checkSolid, type Check } from './core/checks';
 import { buildLaser, buildSolid, type LaserResult, type SolidResult } from './core/engine';
-import { addFoot, addTab, removeJoint, syncJoints } from './core/joints';
-import { fitText, makePathShape, makeShape, newId } from './core/shapes';
+import { addFoot, addTab, calibrationShapes, inside, removeJoint, syncJoints } from './core/joints';
+import { fitText, makePathShape, makeShape, newId, worldContours } from './core/shapes';
 import { bed, emptyDoc, type BasicKind, type Doc, type Mode, type Pt, type Shape } from './core/types';
 
 export const ready = signal(false);
@@ -156,6 +156,52 @@ export function duplicateSelected() {
     .map((p) => ({ ...p, id: newId(), x: p.x + 5, y: p.y + 5, joint: { ...p.joint!, of: copy.id } }));
   setShapes([...doc.value.shapes, copy, ...partners]);
   selectedId.value = copy.id;
+}
+
+/** Trae la figura seleccionada delante de todas, o la manda detrás (para poder coger la que queda debajo). */
+export function orderSelected(front: boolean) {
+  const s = selected.value;
+  const shapes = doc.value.shapes;
+  if (!s || shapes.length < 2 || shapes[front ? shapes.length - 1 : 0].id === s.id) return;
+  checkpoint();
+  const rest = shapes.filter((o) => o.id !== s.id);
+  setShapes(front ? [...rest, s] : [s, ...rest]);
+}
+
+/** Centra la figura sobre la pieza que tiene debajo; si no hay ninguna, en el centro del tablero. */
+export function centerSelected() {
+  const s = selected.value;
+  if (!s) return;
+  const under = doc.value.shapes
+    .filter((o) => o.id !== s.id && !o.hole && !o.sunk && o.w * o.h > s.w * s.h && inside(worldContours(o), s.x, s.y))
+    .sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  const b = bed(doc.value);
+  const [x, y] = under ? [under.x, under.y] : [b.w / 2, b.d / 2];
+  if (Math.abs(s.x - x) < 0.01 && Math.abs(s.y - y) < 0.01) return;
+  checkpoint();
+  patchShape(s.id, { x, y });
+}
+
+/** Espejo de la figura: de lado a lado, o de arriba abajo. */
+export function flipSelected(vertical: boolean) {
+  const s = selected.value;
+  if (!s) return;
+  checkpoint();
+  // Voltear de lado a lado una figura girada equivale a voltearla sin girar y girarla al revés.
+  // De arriba abajo es lo mismo, más media vuelta.
+  const rot = (((vertical ? 180 - s.rot : -s.rot) % 360) + 360) % 360;
+  const joint = s.joint && s.joint.type !== 'socket' ? { ...s.joint, x: -s.joint.x } : s.joint;
+  patchShape(s.id, { flip: s.flip ? undefined : true, rot, joint });
+}
+
+/** Añade al diseño la pieza de prueba de holgura (ver core/joints.ts). */
+export function addCalibration() {
+  checkpoint();
+  const made = calibrationShapes(doc.value, Math.round(view.value.cx), Math.round(view.value.cy));
+  setShapes([...doc.value.shapes, ...made]);
+  selectedId.value = null;
+  tool.value = 'select';
+  fitView();
 }
 
 export function setMode(mode: Mode) {

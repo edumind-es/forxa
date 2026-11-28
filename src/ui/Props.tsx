@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Shape } from '../core/types';
 import { num, t } from '../i18n';
-import { checkpoint, doc, duplicateSelected, footSelected, patchDoc, patchShape, removeSelected, selected, tabSelected, unjointSelected } from '../state';
+import { centerSelected, checkpoint, doc, duplicateSelected, flipSelected, footSelected, orderSelected, patchDoc, patchShape, removeSelected, selected, tabSelected, unjointSelected } from '../state';
 import { Icon } from './Icons';
 
 function Stepper(p: { label: string; value: number; step?: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
@@ -69,7 +69,7 @@ function JointBox({ s }: { s: Shape }) {
     <Stepper label={t('joint.thickness')} value={doc.value.thickness} step={0.5} min={1} max={20} unit="mm" onChange={(v) => patchDoc({ thickness: v })} />
   );
   if (!j) {
-    if (s.hole || s.kind === 'text') return null;
+    if (s.hole || s.sunk || s.kind === 'text') return null;
     return (
       <div class="joint-box">
         <h3>{t('joint.title')}</h3>
@@ -132,12 +132,16 @@ export function Props() {
         {!s.joint && (
           <Choice
             label={t('props.role')}
-            value={s.hole ? 'hole' : 'solid'}
-            options={[['solid', t('props.solid')], ['hole', t('props.hole')]]}
-            onChange={(v) => set({ hole: v === 'hole' })}
+            value={s.hole ? 'hole' : s.sunk && mode === 'print' ? 'sunk' : 'solid'}
+            // «Hundido» solo existe al imprimir en 3D; en láser esa misma figura es una figura grabada.
+            options={mode === 'print' ? [['solid', t('props.solid')], ['sunk', t('props.sunk')], ['hole', t('props.hole')]] : [['solid', t('props.solid')], ['hole', t('props.hole')]]}
+            onChange={(v) => set(v === 'sunk' ? { hole: false, sunk: 1, laser: 'engrave' } : { hole: v === 'hole', sunk: mode === 'print' || v === 'hole' ? undefined : s.sunk })}
           />
         )}
-        {!s.hole && mode === 'print' && (
+        {!s.hole && !!s.sunk && mode === 'print' && (
+          <Stepper label={t('props.depth')} value={s.sunk} step={0.5} min={0.5} max={50} unit="mm" onChange={(sunk) => set({ sunk })} />
+        )}
+        {!s.hole && !s.sunk && mode === 'print' && (
           <Stepper label={t('props.tall')} value={s.height} min={0.2} max={doc.value.printer.h} unit="mm" onChange={(height) => set({ height })} />
         )}
         {!s.hole && !s.joint && mode === 'laser' && (
@@ -145,10 +149,20 @@ export function Props() {
             label={t('props.laser')}
             value={s.laser}
             options={[['cut', t('props.cut')], ['engrave', t('props.engrave')]]}
-            onChange={(laser) => set({ laser })}
+            onChange={(laser) => set({ laser, sunk: laser === 'cut' ? undefined : s.sunk })}
           />
         )}
         <JointBox s={s} />
+        <div class="field">
+          <span class="field-label">{t('props.arrange')}</span>
+          <div class="row-actions arrange">
+            <button type="button" class="btn" onClick={centerSelected} title={t('props.centerHint')}><Icon name="center" /> {t('props.center')}</button>
+            {!socket && <button type="button" class="btn" onClick={() => flipSelected(false)} aria-label={t('props.flipH')} title={t('props.flipH')}><Icon name="flipH" /> {t('props.flip')}</button>}
+            {!socket && <button type="button" class="btn" onClick={() => flipSelected(true)} aria-label={t('props.flipV')} title={t('props.flipV')}><Icon name="flipV" /> {t('props.flip')}</button>}
+            <button type="button" class="btn" onClick={() => orderSelected(true)} title={t('props.orderHint')}><Icon name="front" /> {t('props.front')}</button>
+            <button type="button" class="btn" onClick={() => orderSelected(false)} title={t('props.orderHint')}><Icon name="back" /> {t('props.back')}</button>
+          </div>
+        </div>
         <div class="row-actions">
           <button type="button" class="btn" onClick={duplicateSelected}><Icon name="copy" /> {t('props.duplicate')}</button>
           <button type="button" class="btn danger" onClick={removeSelected}><Icon name="trash" /> {t('props.delete')}</button>

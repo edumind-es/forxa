@@ -5,7 +5,7 @@ import { laserSvg, solidStl } from '../core/exporters';
 import { pathData } from '../core/shapes';
 import { stampContours, stamps } from '../stamps';
 import { num, t } from '../i18n';
-import { addPath, built, canExport, checkpoint, doc, exportCount, patchDoc } from '../state';
+import { addCalibration, addPath, built, canExport, checkpoint, doc, exportCount, patchDoc } from '../state';
 import { Icon } from './Icons';
 
 export function Dialog(p: { title: string; onClose: () => void; children: ComponentChildren }) {
@@ -122,6 +122,8 @@ export function SettingsDialog(p: { onClose: () => void }) {
         {field(t('settings.fit'), d.fit, (fit) => patchDoc({ fit }), -1, 1, 0.05)}
       </fieldset>
       <p class="hint">{t('settings.fitNote')}</p>
+      <button type="button" class="btn" onClick={() => { addCalibration(); p.onClose(); }}><Icon name="ruler" /> {t('settings.calib')}</button>
+      <p class="hint">{t('settings.calibNote')}</p>
       <p class="hint">{t('settings.note')}</p>
       <p class="hint">{t('settings.about')}</p>
       <p class="brand-line">Forxa · EDUmind® · Luis Vilela Acuña</p>

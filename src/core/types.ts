@@ -42,6 +42,13 @@ export interface Shape {
   /** Contornos de un dibujo libre, forma de biblioteca o archivo importado, en una caja de -0,5 a 0,5 */
   pts?: Pt[][];
   joint?: Joint;
+  /** Espejo: la figura se dibuja volteada de lado a lado (antes de girarla) */
+  flip?: boolean;
+  /**
+   * Hundido (mm): en 3D la figura no se suma, sino que rebaja la pieza esa profundidad desde arriba.
+   * En láser una figura hundida es, sencillamente, una figura grabada.
+   */
+  sunk?: number;
 }
 
 export interface Doc {

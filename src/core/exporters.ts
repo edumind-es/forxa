@@ -102,6 +102,8 @@ export function parseProject(text: string): Doc | null {
         radius: s.radius === undefined ? undefined : num(s.radius, 0, 0, 1000),
         pts: s.kind === 'path' ? contours(s.pts) : undefined,
         joint: joint(s.joint),
+        flip: s.flip === true ? true : undefined,
+        sunk: typeof s.sunk === 'number' && s.sunk > 0 && s.hole !== true ? num(s.sunk, 1, 0.2, 100) : undefined,
       }));
     return {
       version: 1,

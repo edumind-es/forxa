@@ -1,6 +1,6 @@
 import Module from 'manifold-3d';
 import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
-import { jointEnv, worldJointParts, type JointEnv } from './joints';
+import { inside, jointEnv, worldJointParts, type JointEnv } from './joints';
 import { worldContours } from './shapes';
 import type { Doc, Pt, Shape } from './types';
 
@@ -161,8 +161,10 @@ export function buildLaser(doc: Doc): LaserResult {
   const env = jointEnv(doc);
   try {
     const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), false, env);
-    let cut = unionOf(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'cut'), false, env);
-    let engrave = unionOf(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'engrave'), false, env);
+    // Una figura hundida es, en láser, una figura grabada.
+    const cuts = doc.shapes.filter((s) => !s.hole && s.laser === 'cut' && !s.sunk);
+    let cut = unionOf(sc, cuts, false, env);
+    let engrave = unionOf(sc, doc.shapes.filter((s) => !s.hole && (s.laser === 'engrave' || !!s.sunk)), false, env);
     if (holes && cut) cut = sc.keep(cut.subtract(holes));
     if (holes && engrave) engrave = sc.keep(engrave.subtract(holes));
     const cutPolys = cut ? (cut.toPolygons() as Pt[][]) : [];
@@ -173,7 +175,7 @@ export function buildLaser(doc: Doc): LaserResult {
       box: boxOf([...cutPolys, ...engravePolys]),
       thin: cut ? thinArea(sc, cut, MIN_WALL_LASER) : 0,
       pieces: cut ? cut.decompose().map((p) => sc.keep(p)).length : 0,
-      hidden: hiddenCount(sc, doc.shapes.filter((s) => !s.hole && s.laser === 'cut'), () => true, env),
+      hidden: hiddenCount(sc, cuts, () => true, env),
     };
   } finally {
     sc.free();
@@ -186,7 +188,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
   const sc = new Scope();
   const env = jointEnv(doc);
   try {
-    const solids = doc.shapes.filter((s) => !s.hole && s.height > 0);
+    const solids = doc.shapes.filter((s) => !s.hole && !s.sunk && s.height > 0);
     if (!solids.length) return null;
     const byHeight = new Map<number, Shape[]>();
     for (const s of solids) byHeight.set(s.height, [...(byHeight.get(s.height) ?? []), s]);
@@ -205,6 +207,17 @@ export function buildSolid(doc: Doc): SolidResult | null {
     if (holes) {
       const drill = sc.keep(sc.keep(holes.extrude(maxH + 2)).translate(0, 0, -1));
       solid = sc.keep(solid.subtract(drill));
+    }
+    // Hundidos: rebajan la pieza desde arriba. «Arriba» es la altura de la pieza que tienen debajo.
+    for (const s of doc.shapes.filter((x) => !x.hole && x.sunk && x.sunk > 0)) {
+      const cs = unionOf(sc, [s], true, env);
+      if (!cs) continue;
+      let top = 0;
+      for (const o of solids) if (inside(worldContours(o), s.x, s.y)) top = Math.max(top, o.height);
+      if (!top) top = maxH;
+      // Si se hunde tanto como mide la pieza, la atraviesa.
+      const from = s.sunk! >= top ? -1 : top - s.sunk!;
+      solid = sc.keep(solid.subtract(sc.keep(sc.keep(cs.extrude(maxH - from + 1)).translate(0, 0, from))));
     }
     if (solid.isEmpty()) return null;
 

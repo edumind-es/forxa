@@ -287,3 +287,81 @@ describe('idiomas', () => {
     expect(Object.keys(dictionaries.gl).sort()).toEqual(Object.keys(dictionaries.es).sort());
   });
 });
+
+import { calibrationShapes, CALIBRATION_FITS } from '../src/core/joints';
+
+describe('espejo', () => {
+  it('voltea un dibujo de lado a lado sin cambiar su tamaño ni su área', () => {
+    // Una «L»: claramente distinta de su espejo.
+    const ele = makePathShape([[[0, 0], [10, 0], [10, 30], [30, 30], [30, 40], [0, 40]]])!;
+    const flipped = { ...ele, flip: true };
+    const xs = (s: typeof ele) => worldContours(s).flat().map((p) => +(p[0] - s.x).toFixed(3));
+    expect(xs(flipped).sort()).toEqual(xs(ele).map((x) => -x || 0).sort());
+    const a = buildLaser({ ...emptyDoc('laser'), shapes: [ele] });
+    const b = buildLaser({ ...emptyDoc('laser'), shapes: [flipped] });
+    expect(b.cut.length).toBe(1);
+    expect(b.box).toEqual(a.box);
+    // El palo de la «L» (la parte de arriba) pasa de la izquierda a la derecha.
+    const top = (r: typeof a) => r.cut[0].filter((p) => p[1] < ele.y - 12).map((p) => p[0]);
+    expect(Math.max(...top(a))).toBeLessThan(ele.x);
+    expect(Math.min(...top(b))).toBeGreaterThan(ele.x);
+  });
+  it('un texto en espejo sigue siendo imprimible y se guarda con el proyecto', () => {
+    const doc = keyring();
+    doc.shapes[2] = { ...doc.shapes[2], flip: true };
+    const r = buildSolid(doc)!;
+    expect(r.pieces).toBe(1);
+    expect(r.volume).toBeCloseTo(buildSolid(keyring())!.volume, 2);
+    expect(parseProject(projectJson(doc))!.shapes[2].flip).toBe(true);
+  });
+});
+
+describe('hundido', () => {
+  const plate = { ...makeShape('rect', 100, 100), w: 60, h: 40, height: 4 };
+  const dent = { ...makeShape('rect', 100, 100), w: 20, h: 10, sunk: 1, laser: 'engrave' as const };
+  it('en 3D rebaja la pieza la profundidad pedida, sin cambiar su altura', () => {
+    const doc = { ...emptyDoc('print'), shapes: [plate, dent] };
+    const r = buildSolid(doc)!;
+    expect(r.size[2]).toBeCloseTo(4, 3);
+    expect(r.volume).toBeCloseTo((60 * 40 * 4 - 20 * 10 * 1) / 1000, 3);
+    expect(r.pieces).toBe(1);
+    expect(checkSolid(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+  });
+  it('si se hunde tanto como mide la pieza, la atraviesa', () => {
+    const r = buildSolid({ ...emptyDoc('print'), shapes: [plate, { ...dent, sunk: 9 }] })!;
+    expect(r.volume).toBeCloseTo((60 * 40 * 4 - 20 * 10 * 4) / 1000, 3);
+  });
+  it('en láser es una figura grabada, y se guarda con el proyecto', () => {
+    const doc = { ...emptyDoc('laser'), shapes: [plate, dent] };
+    const r = buildLaser(doc);
+    expect(r.cut.length).toBe(1);
+    expect(r.engrave.length).toBe(1);
+    expect(checkLaser(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+    expect(parseProject(projectJson(doc))!.shapes[1].sunk).toBe(1);
+  });
+});
+
+describe('pieza de prueba de holgura', () => {
+  it('en láser: cinco ranuras del grosor más cada holgura, rotuladas, y una pieza para probar', () => {
+    const doc = { ...emptyDoc('laser'), thickness: 3 };
+    doc.shapes = calibrationShapes(doc, 110, 110);
+    const slots = doc.shapes.filter((s) => s.hole);
+    expect(slots.map((s) => s.h)).toEqual(CALIBRATION_FITS.map((f) => +(3 + f).toFixed(2)));
+    expect(doc.shapes.filter((s) => s.kind === 'text').map((s) => s.text)).toEqual(['-0,2', '-0,1', '0', '+0,1', '+0,2']);
+    const r = buildLaser(doc);
+    // placa con sus cinco ranuras + la piececita de prueba
+    expect(r.pieces).toBe(2);
+    expect(r.cut.length).toBe(7);
+    expect(r.engrave.length).toBeGreaterThanOrEqual(5);
+    expect(checkLaser(doc, r).some((c) => c.level === 'stop')).toBe(false);
+  });
+  it('en 3D: las ranuras llevan además el aire de la impresora y todo mide el grosor', () => {
+    const doc = { ...emptyDoc('print'), thickness: 4 };
+    doc.shapes = calibrationShapes(doc, 110, 110);
+    expect(doc.shapes.filter((s) => s.hole).map((s) => s.h)).toEqual(CALIBRATION_FITS.map((f) => +(4 + f + 0.2).toFixed(2)));
+    const r = buildSolid(doc)!;
+    expect(r.size[2]).toBeCloseTo(4, 3);
+    expect(r.pieces).toBe(2);
+    expect(checkSolid(doc, r).some((c) => c.level === 'stop')).toBe(false);
+  });
+});

@@ -1,4 +1,4 @@
-import { localContours, newId, rotatePt } from './shapes';
+import { fitText, localContours, makeShape, newId, rotatePt } from './shapes';
 import type { Doc, Pt, Shape } from './types';
 
 /**
@@ -54,7 +54,8 @@ export function worldJointParts(s: Shape, env: JointEnv): { add: Pt[][]; sub: Pt
   return { add: place(parts.add), sub: place(parts.sub) };
 }
 
-function inside(contours: Pt[][], x: number, y: number): boolean {
+/** ¿Está el punto dentro de los contornos? (regla par-impar) */
+export function inside(contours: Pt[][], x: number, y: number): boolean {
   let hit = false;
   for (const c of contours)
     for (let i = 0, k = c.length - 1; i < c.length; k = i++) {
@@ -150,4 +151,30 @@ export function addFoot(doc: Doc, id: string): Doc | null {
     joint: { type: 'notch', w: 0, x: 0, d, of: id },
   };
   return { ...clean, shapes: [...clean.shapes.map((o) => (o.id === id ? piece : o)), foot] };
+}
+
+/** Holguras que se prueban en la pieza de calibración (mm) */
+export const CALIBRATION_FITS = [-0.2, -0.1, 0, 0.1, 0.2];
+
+/**
+ * Pieza de prueba de holgura: una placa con cinco ranuras, cada una con una holgura distinta y su rótulo,
+ * y una piececita para probar en cuál entra justa. La que mejor vaya es la «Holgura» que hay que poner
+ * en Máquinas. Las ranuras se calculan igual que las de los encajes (grosor + holgura, y el aire de la impresora).
+ */
+export function calibrationShapes(doc: Doc, cx: number, cy: number): Shape[] {
+  const t = doc.thickness;
+  const air = doc.mode === 'print' ? PRINT_CLEARANCE : 0;
+  const tab = 10, gap = 16, h = 30;
+  const w = gap * CALIBRATION_FITS.length + 6;
+  const height = doc.mode === 'print' ? t : 3;
+  const plate: Shape = { ...makeShape('rect', cx, cy), w, h, radius: 3, height };
+  const out: Shape[] = [plate];
+  CALIBRATION_FITS.forEach((f, i) => {
+    const x = cx + (i - (CALIBRATION_FITS.length - 1) / 2) * gap;
+    out.push({ ...makeShape('rect', x, cy - 5), w: +(tab + f + air).toFixed(2), h: +(t + f + air).toFixed(2), hole: true });
+    const label = (f > 0 ? '+' : '') + String(f).replace('.', ',');
+    out.push(fitText({ ...makeShape('text', x, cy + 8), text: label, h: 4, height, laser: 'engrave', sunk: 0.6 }));
+  });
+  out.push({ ...makeShape('rect', cx, cy + h / 2 + 20), w: tab, h: 25, height });
+  return out;
 }

@@ -32,7 +32,8 @@ Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
 **`dist/` es producción** (nginx sirve esa carpeta en forxa.edumind.es): `npm run build` y `npm run smoke` publican.
 Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
 `FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
-(teclado, foco, avisos, tablet vertical) y `scripts/smoke-offline.mjs` (arranque sin conexión). Ver `docs/DESPLIEGUE.md`.
+(teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión) y
+`scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
@@ -51,7 +52,9 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
   `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
 - `src/stamps.ts` biblioteca de formas; `src/challenges.ts` retos guiados que se comprueban solos.
 
-Modelo mental: cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` y los agujeros
+Modelo mental: cada figura es **pieza**, **agujero** o (solo en 3D) **hundido** (`sunk`: rebaja la pieza desde arriba;
+en láser es una figura grabada). `flip` es el espejo. La pieza de prueba de holgura sale de `calibrationShapes`.
+Cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` y los agujeros
 lo atraviesan todo. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
 invierte al construir el sólido.
 
@@ -69,5 +72,5 @@ como `application/wasm`.
 - Licencia: `package.json` dice AGPL-3.0-or-later como propuesta; falta confirmarla y añadir `LICENSE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
-- Ideas siguientes: pieza de calibración de holgura, dos pestañas en piezas anchas, selección múltiple,
-  alinear/centrar, espejo, orden de las figuras, texto hundido en 3D, más retos. IA local: solo como módulo opcional, nunca requisito.
+- Ideas siguientes: dos pestañas en piezas anchas, selección múltiple, alinear varias figuras entre sí, más retos
+  (uno con «Hundido» y otro con la pieza de prueba de holgura). IA local: solo como módulo opcional, nunca requisito.

@@ -210,7 +210,7 @@ export function Editor() {
         <rect x="0" y="0" width={b.w} height={b.d} fill="url(#grid10)" stroke="#64748b" stroke-width={px(2)} />
 
         {d.shapes.map((s) => {
-          const cls = s.hole ? 'shape hole' : d.mode === 'laser' ? `shape ${s.laser}` : 'shape solid';
+          const cls = s.hole ? 'shape hole' : d.mode === 'laser' ? `shape ${s.sunk ? 'engrave' : s.laser}` : s.sunk ? 'shape sunk' : 'shape solid';
           const fill = s.hole ? 'url(#hatch)' : d.mode === 'print' ? d.color : undefined;
           const joint = jointParts(s, env);
           return (

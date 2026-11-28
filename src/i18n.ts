@@ -187,6 +187,19 @@ const es: Dict = {
   'preview.material': 'Gasta como mucho {v} cm³ de plástico.',
   'preview.board': 'Ocupa {a} cm² de tablero.',
   'export.think': 'Antes de fabricar, coge una regla y mira cuánto son {w} × {d} mm. ¿Es el tamaño que querías?',
+  'props.sunk': 'Hundido',
+  'props.depth': 'Profundidad',
+  'props.arrange': 'Colocar',
+  'props.center': 'Centrar',
+  'props.centerHint': 'La centra sobre la pieza que tiene debajo o, si no hay ninguna, en el tablero.',
+  'props.flip': 'Espejo',
+  'props.flipH': 'Espejo de lado a lado',
+  'props.flipV': 'Espejo de arriba abajo',
+  'props.front': 'Al frente',
+  'props.back': 'Al fondo',
+  'props.orderHint': 'Sirve para poder tocar una figura que ha quedado debajo de otra.',
+  'settings.calib': 'Crear pieza de prueba de holgura',
+  'settings.calibNote': 'Fabrícala con tu material y prueba la pieza pequeña en cada ranura. La que entre justa, sin bailar, te dice la holgura que tienes que poner aquí.',
 };
 
 const gl: Dict = {
@@ -369,6 +382,19 @@ const gl: Dict = {
   'preview.material': 'Gasta como moito {v} cm³ de plástico.',
   'preview.board': 'Ocupa {a} cm² de taboleiro.',
   'export.think': 'Antes de fabricar, colle unha regra e mira canto son {w} × {d} mm. É o tamaño que querías?',
+  'props.sunk': 'Afundido',
+  'props.depth': 'Profundidade',
+  'props.arrange': 'Colocar',
+  'props.center': 'Centrar',
+  'props.centerHint': 'Céntraa sobre a peza que ten debaixo ou, se non hai ningunha, no taboleiro.',
+  'props.flip': 'Espello',
+  'props.flipH': 'Espello de lado a lado',
+  'props.flipV': 'Espello de arriba abaixo',
+  'props.front': 'Á fronte',
+  'props.back': 'Ao fondo',
+  'props.orderHint': 'Serve para poder tocar unha figura que quedou debaixo doutra.',
+  'settings.calib': 'Crear peza de proba de folgura',
+  'settings.calibNote': 'Fabrícaa co teu material e proba a peza pequena en cada rañura. A que entre xusta, sen bailar, diche a folgura que tes que poñer aquí.',
 };
 
 const dicts: Record<Lang, Dict> = { es, gl };
