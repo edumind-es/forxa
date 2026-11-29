@@ -21,11 +21,25 @@ Nada de esto se aplica solo. Los pasos que tocan `/etc` los hace Luis o un scrip
 
 ## Publicar una versión nueva
 
-nginx sirve `dist/` directamente, así que **compilar es publicar**: `npm test && npm run build`. No hay más pasos.
+nginx no sirve la carpeta de trabajo: sirve `/var/www/forxa_versiones/actual`, un enlace a la versión publicada.
+Compilar en el repo ya **no** publica nada.
+
+Una versión se publica así:
+
+1. El cambio llega a `main` por PR, con el CI en verde.
+2. Luis da la orden (`/desplegar forxa [commit]`). Sin esa orden no se publica nada.
+3. El lanzador del servidor, que no es IA, comprueba en GitHub que el commit está en `main` y que su CI está en
+   verde; descarga ese commit en una caja aislada, sin acceso al resto del servidor, y ejecuta
+   `scripts/desplegar.sh`, que solo hace `npm ci` y `npm run build` y comprueba que existe `dist/index.html`.
+4. El lanzador copia `dist/` a una carpeta de versión con el nombre del commit, cambia el enlace `actual` y
+   comprueba que la web responde con la versión nueva. Si no responde, vuelve solo a la anterior.
+
+Volver a la versión anterior: `/revertir forxa`. Se conservan las cinco últimas versiones.
+
+`scripts/desplegar.sh` no toca nginx, ni enlaces, ni nada fuera de la carpeta del repo: eso es cosa del lanzador.
 Los ficheros de `assets/` llevan una huella en el nombre y se cachean un año; `index.html` se revalida siempre.
 
-**Ojo:** `npm run build` escribe en `dist/`, que es producción. Para probar sin publicar, compilar en otra carpeta
-(`npx vite build --outDir /ruta/de/prueba`) y pasar las pruebas de humo contra ella con `FORXA_URL`.
+Para probar sin publicar, compilar en local (`npm run build`) y pasar las pruebas de humo con `FORXA_URL`.
 
 ## Sin conexión
 
