@@ -9,8 +9,10 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
   servidor de aplicación, cuentas, analítica ni peticiones a terceros (fuentes y librerías van incluidas).
 - **Crea y edita**: figuras básicas, texto, biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
 - **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
-- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado).
-- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas.
+- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado; se corta de dentro afuera,
+  los agujeros antes que el borde de su pieza).
+- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas,
+  trozos que se caen dentro de un agujero y huecos más estrechos que el corte del láser.
 - **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
 
 ## Desarrollo
