@@ -10,8 +10,10 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
 - **Crea y edita**: figuras básicas, texto, biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
 - **Varias figuras a la vez**: botón «Elegir varias» (o Mayús + clic, o Ctrl+A) para moverlas, alinearlas, duplicarlas o borrarlas juntas.
 - **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
-- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado).
-- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas.
+- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado; se corta de dentro afuera,
+  los agujeros antes que el borde de su pieza).
+- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas,
+  trozos que se caen dentro de un agujero y huecos más estrechos que el corte del láser.
 - **Ver mejor** (baja visión): más contraste y líneas más gruesas, y letra, botones y números más grandes. Arranca solo con más contraste si el dispositivo lo pide; la elección va en la dirección de la página (`#ver=contraste+grande`), no en el dispositivo.
 - **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
 

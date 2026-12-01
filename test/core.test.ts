@@ -3,7 +3,7 @@ import opentype from 'opentype.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { alignShapes, shapeBox } from '../src/core/arrange';
 import { checkLaser, checkSolid } from '../src/core/checks';
-import { buildLaser, buildSolid, initEngine } from '../src/core/engine';
+import { buildLaser, buildSolid, initEngine, nesting } from '../src/core/engine';
 import { laserSvg, parseProject, projectJson, solidStl } from '../src/core/exporters';
 import { fitText, makeShape, setFont, worldContours } from '../src/core/shapes';
 import { emptyDoc, type Doc } from '../src/core/types';
@@ -98,6 +98,47 @@ describe('corte láser', () => {
     const doc = emptyDoc('laser');
     doc.shapes = [makeShape('ellipse', 0, 0), makeShape('ellipse', 20, 0)];
     expect(buildLaser(doc).cut.length).toBe(1);
+  });
+  it('corta de dentro afuera: los agujeros antes que el borde de su pieza', () => {
+    const doc = emptyDoc('laser');
+    doc.shapes = [
+      { ...makeShape('rect', 100, 100), w: 90, h: 30 },
+      fitText({ ...makeShape('text', 100, 100), text: 'Boa', h: 14, hole: true }),
+    ];
+    const r = buildLaser(doc);
+    const depth = nesting(r.cut);
+    // Ningún contorno va antes que otro que tenga dentro.
+    expect(depth).toEqual([...depth].sort((a, b) => b - a));
+    expect(depth[depth.length - 1]).toBe(0);
+    // El SVG respeta ese orden: el borde de la placa (el contorno más grande) es lo último del corte.
+    const d = /id="corte" d="([^"]+)"/.exec(laserSvg(r))![1];
+    const last = d.split('M').pop()!;
+    expect(last.split('L').length).toBe(4);
+  });
+  it('avisa de los trozos que quedan sueltos dentro de un agujero', () => {
+    const doc = emptyDoc('laser');
+    doc.shapes = [
+      { ...makeShape('rect', 100, 100), w: 90, h: 30 },
+      fitText({ ...makeShape('text', 100, 100), text: 'Boa', h: 14, hole: true }),
+    ];
+    const r = buildLaser(doc);
+    expect(r.islands).toBe(3); // el hueco de la «B» (en esta letra es uno solo), el de la «o» y el de la «a»
+    expect(checkLaser(doc, r)).toContainEqual({ level: 'warn', key: 'check.islands', vars: { n: 3 } });
+    // Un llavero normal no tiene trozos sueltos.
+    expect(buildLaser({ ...keyring(), mode: 'laser' }).islands).toBe(0);
+  });
+  it('avisa si un hueco es más estrecho que el ancho de corte y desaparece', () => {
+    const doc = emptyDoc('laser');
+    doc.shapes = [
+      { ...makeShape('rect', 100, 100), w: 60, h: 30 },
+      { ...makeShape('rect', 100, 100), w: 40, h: 0.25, hole: true },
+    ];
+    expect(buildLaser(doc).lost).toBe(0);
+    doc.kerf = 0.3;
+    const r = buildLaser(doc);
+    expect(r.cut.length).toBe(1);
+    expect(r.lost).toBe(1);
+    expect(checkLaser(doc, r)).toContainEqual({ level: 'warn', key: 'check.kerfLost', vars: { k: '0,3' } });
   });
 });
 
