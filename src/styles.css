@@ -95,6 +95,13 @@ h1, h2, h3, p { margin: 0; }
 .canvas-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 22px; border-radius: var(--radius-pill); background: var(--card); box-shadow: var(--shadow); font-weight: 500; color: var(--ink-2); pointer-events: none; white-space: nowrap; }
 .zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 8px; }
 .zoom .icon-btn { box-shadow: var(--shadow); }
+/* Elegir varias figuras: botón flotante abajo a la izquierda, fuera de las reglas */
+.pick { position: absolute; left: 42px; bottom: 12px; display: flex; gap: 8px; }
+.pick .btn { min-height: 48px; box-shadow: var(--shadow); }
+.pick .btn.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 700; }
+.selection.many { pointer-events: none; }
+.align-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.align-grid .btn { padding: 8px 6px; gap: 6px; font-size: 0.9rem; white-space: nowrap; }
 
 /* Panel derecho */
 .side { grid-area: side; overflow: hidden auto; grid-template-columns: minmax(0, 1fr); padding: 12px; display: grid; gap: 12px; align-content: start; background: var(--paper); border-left: 1px solid var(--line); }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { alignShapes, shapeBox } from '../src/core/arrange';
 import { checkLaser, checkSolid } from '../src/core/checks';
 import { buildLaser, buildSolid, initEngine } from '../src/core/engine';
 import { laserSvg, parseProject, projectJson, solidStl } from '../src/core/exporters';
@@ -280,6 +281,47 @@ describe('figuras tapadas', () => {
     expect(checkSolid(doc, buildSolid(doc)).map((c) => c.key)).toContain('check.hiddenPrint');
     const relief = { ...doc, shapes: [plate, { ...star, height: 5 }] };
     expect(checkSolid(relief, buildSolid(relief))).toEqual([{ level: 'ok', key: 'check.ok' }]);
+  });
+});
+
+describe('alinear varias figuras', () => {
+  const trio = () => [
+    { ...makeShape('rect', 20, 10), w: 40, h: 20 },
+    { ...makeShape('ellipse', 80, 50), w: 10, h: 10 },
+    { ...makeShape('star', 50, 90), w: 30, h: 30, rot: 20 },
+  ];
+  it('lleva todas al mismo borde sin cambiar su tamaño ni su giro', () => {
+    const shapes = trio();
+    const ids = shapes.map((s) => s.id);
+    const edge = { left: 'x0', right: 'x1', top: 'y0', bottom: 'y1' } as const;
+    for (const how of ['left', 'right', 'top', 'bottom'] as const) {
+      const before = shapes.map(shapeBox).map((b) => b[edge[how]]);
+      const target = how === 'left' || how === 'top' ? Math.min(...before) : Math.max(...before);
+      const out = alignShapes(shapes, ids, how);
+      for (const s of out) expect(shapeBox(s)[edge[how]]).toBeCloseTo(target, 2);
+      out.forEach((s, i) => expect([s.w, s.h, s.rot]).toEqual([shapes[i].w, shapes[i].h, shapes[i].rot]));
+      // La que ya estaba en ese borde no se mueve.
+      expect(out.some((s, i) => s === shapes[i])).toBe(true);
+    }
+  });
+  it('al centro: todas comparten el eje y solo se mueven en esa dirección', () => {
+    const shapes = trio();
+    const ids = shapes.map((s) => s.id);
+    const x = alignShapes(shapes, ids, 'centerX');
+    const mids = x.map(shapeBox).map((b) => (b.x0 + b.x1) / 2);
+    for (const m of mids) expect(m).toBeCloseTo(mids[0], 2);
+    x.forEach((s, i) => expect(s.y).toBe(shapes[i].y));
+    const y = alignShapes(shapes, ids, 'centerY');
+    const midsY = y.map(shapeBox).map((b) => (b.y0 + b.y1) / 2);
+    for (const m of midsY) expect(m).toBeCloseTo(midsY[0], 2);
+    y.forEach((s, i) => expect(s.x).toBe(shapes[i].x));
+  });
+  it('solo mueve las elegidas, y con menos de dos no hace nada', () => {
+    const shapes = trio();
+    const out = alignShapes(shapes, [shapes[0].id, shapes[1].id], 'left');
+    expect(out[2]).toBe(shapes[2]);
+    expect(shapeBox(out[1]).x0).toBeCloseTo(0, 2);
+    expect(alignShapes(shapes, [shapes[0].id], 'left')).toBe(shapes);
   });
 });
 

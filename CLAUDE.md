@@ -32,8 +32,9 @@ Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
 **`dist/` es producción** (nginx sirve esa carpeta en forxa.edumind.es): `npm run build` y `npm run smoke` publican.
 Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
 `FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
-(teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión) y
-`scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba). Ver `docs/DESPLIEGUE.md`.
+(teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión),
+`scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba) y `scripts/smoke-varias.mjs`
+(elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
@@ -43,10 +44,13 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
   - `joints.ts` encajes (pestaña/ranura de base, pie cruzado); las ranuras derivan de `doc.thickness` + `doc.fit`.
   - `exporters.ts` SVG láser (rojo = corte, negro = grabado), STL binario, proyecto JSON (validado al abrir).
   - `checks.ts` revisión antes de fabricar.
+  - `arrange.ts` alinear varias figuras entre sí (solo cambia la posición).
 - `src/state.ts` — señales (Preact signals). `built` se calcula a partir de `buildDoc`: si el último cálculo fue
   lento, espera a una pausa (`stale` avisa de que la vista previa va por detrás).
    Llamar a `checkpoint()` ANTES de cada cambio para el deshacer.
   Los cambios de figuras pasan por `setShapes`/`patchShape`/`patchDoc`, que mantienen los encajes al día.
+  La selección es una lista (`selectedIds`); `selected` solo tiene valor cuando hay exactamente una figura elegida
+  (medidas, encajes, espejo y orden van de una en una). `multi` es el modo «Elegir varias» para el dedo.
 - `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` simulación láser y revisión; `Solid3D.tsx` vista 3D
   (three.js, en carga diferida);
   `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
@@ -91,5 +95,6 @@ como `application/wasm`.
   en el build, regenerar `public/licencias.txt` con `node scripts/licencias.mjs` y actualizar `NOTICE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
-- Ideas siguientes: dos pestañas en piezas anchas, selección múltiple, alinear varias figuras entre sí, más retos
+- Ideas siguientes: dos pestañas en piezas anchas, girar y cambiar de tamaño varias figuras a la vez, elegir
+  arrastrando un marco, repartir figuras a la misma distancia, más retos
   (uno con «Hundido» y otro con la pieza de prueba de holgura). IA local: solo como módulo opcional, nunca requisito.

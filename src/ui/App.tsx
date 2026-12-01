@@ -4,8 +4,8 @@ import { mergeContours } from '../core/engine';
 import { emptyDoc, type BasicKind } from '../core/types';
 import { lang, t } from '../i18n';
 import {
-  addPath, addShape, canExport, canRedo, canUndo, checkpoint, dirty, doc, duplicateSelected, loadDoc, patchShape, ready,
-  redo, removeSelected, selected, setMode, tool, undo,
+  addPath, addShape, canExport, canRedo, canUndo, dirty, doc, duplicateSelected, loadDoc, moveSelected, multi, ready,
+  redo, removeSelected, selectAll, selectedIds, setMode, tool, undo,
 } from '../state';
 import { ChallengeCard, ChallengePicker, download, ExportDialog, safeName, SettingsDialog, StampDialog } from './Dialogs';
 import { importSvg } from './importSvg';
@@ -35,19 +35,20 @@ export function App() {
       // Guardar funciona también mientras se escribe en un campo (si no, el navegador ofrece guardar la página).
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); if (!document.querySelector('dialog[open]')) save(); return; }
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) return;
-      const s = selected.value;
-      if (e.key === 'Escape') tool.value = 'select';
+      // Con varias figuras elegidas, las flechas, Supr y duplicar actúan sobre todas.
+      const any = selectedIds.value.length > 0;
+      if (e.key === 'Escape') { tool.value = 'select'; multi.value = false; }
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
       else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
       else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicateSelected(); }
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && s) { e.preventDefault(); removeSelected(); }
-      else if (e.key.startsWith('Arrow') && s) {
+      else if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && any) { e.preventDefault(); removeSelected(); }
+      else if (e.key.startsWith('Arrow') && any) {
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        checkpoint();
-        patchShape(s.id, { x: s.x + dx, y: s.y + dy });
+        moveSelected(dx, dy);
       }
     };
     const onLeave = (e: BeforeUnloadEvent) => {
