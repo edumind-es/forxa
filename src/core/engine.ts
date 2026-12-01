@@ -30,6 +30,10 @@ export interface LaserResult {
   pieces: number;
   /** Figuras que no cambian nada porque otra las tapa entera */
   hidden: number;
+  /** Trozos que quedan sueltos dentro de un agujero (el centro de una «o» recortada, por ejemplo) */
+  islands: number;
+  /** Huecos o separaciones más estrechos que el ancho de corte: desaparecen del recorrido */
+  lost: number;
 }
 
 export interface SolidResult {
@@ -157,6 +161,24 @@ export function mergeContours(
   }
 }
 
+/**
+ * Cuántos contornos rodean a cada contorno (0 = borde exterior de una pieza, 1 = agujero de esa pieza,
+ * 2 = trozo suelto dentro de ese agujero…). Los contornos salen de una unión, así que no se cruzan:
+ * basta mirar dónde cae un punto de cada uno.
+ */
+export function nesting(contours: Pt[][]): number[] {
+  const boxes = contours.map((c) => boxOf([c])!);
+  return contours.map((c, i) => {
+    const [x, y] = c[0];
+    let depth = 0;
+    contours.forEach((o, k) => {
+      const b = boxes[k];
+      if (k !== i && x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && inside([o], x, y)) depth++;
+    });
+    return depth;
+  });
+}
+
 export const MIN_WALL_PRINT = 0.8;
 export const MIN_WALL_LASER = 1;
 
@@ -173,11 +195,19 @@ export function buildLaser(doc: Doc): LaserResult {
     if (holes && cut) cut = sc.keep(cut.subtract(holes));
     if (holes && engrave) engrave = sc.keep(engrave.subtract(holes));
     const engravePolys = engrave ? (engrave.toPolygons() as Pt[][]) : [];
-    const nominal = boxOf([...(cut ? (cut.toPolygons() as Pt[][]) : []), ...engravePolys]);
+    const drawn = cut ? (cut.toPolygons() as Pt[][]) : [];
+    const nominal = boxOf([...drawn, ...engravePolys]);
     // Corrección del ancho de corte: la línea se aparta medio ancho del material que se queda
     // (hacia fuera en el borde de la pieza, hacia dentro en sus agujeros). Las esquinas siguen en punta.
     const path = cut && doc.kerf > 0 ? sc.keep(cut.offset(doc.kerf / 2, 'Miter', 4)) : cut;
-    const cutPolys = path ? (path.toPolygons() as Pt[][]) : [];
+    const raw = path ? (path.toPolygons() as Pt[][]) : [];
+    // Orden de corte: primero lo de más adentro (agujeros, letras) y al final el borde de cada pieza.
+    // Si el borde se cortase antes, la pieza quedaría suelta y podría moverse con cortes aún por hacer.
+    const depth = nesting(raw);
+    const order = raw.map((_, i) => i).sort((a, b) => depth[b] - depth[a] || a - b);
+    const cutPolys = order.map((i) => raw[i]);
+    // Con ancho de corte, un hueco más estrecho que el rayo se cierra y dos piezas demasiado juntas se funden.
+    const lost = path !== cut ? Math.max(0, drawn.length - raw.length) : 0;
     return {
       cut: cutPolys,
       engrave: engravePolys,
@@ -186,6 +216,8 @@ export function buildLaser(doc: Doc): LaserResult {
       thin: cut ? thinArea(sc, cut, MIN_WALL_LASER) : 0,
       pieces: cut ? cut.decompose().map((p) => sc.keep(p)).length : 0,
       hidden: hiddenCount(sc, cuts, () => true, env),
+      islands: depth.filter((n) => n >= 2 && n % 2 === 0).length,
+      lost,
     };
   } finally {
     sc.free();
