@@ -153,6 +153,8 @@ h1, h2, h3, p { margin: 0; }
 .text-input { width: 100%; }
 .unit { color: var(--ink-3); font-weight: 500; min-width: 1.6em; }
 .props .segmented { display: flex; }
+.segmented.fonts button { flex-direction: column; gap: 2px; padding: 6px 4px; min-height: 60px; font-size: 0.85rem; }
+.font-sample { height: 22px; max-width: 100%; fill: currentColor; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .row-actions .btn { flex: 1; }
 .row-actions.arrange .btn { padding: 8px 10px; font-size: 0.9rem; white-space: nowrap; }

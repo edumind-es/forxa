@@ -6,12 +6,19 @@ import { checkLaser, checkSolid } from '../src/core/checks';
 import { buildLaser, buildSolid, initEngine } from '../src/core/engine';
 import { laserSvg, parseProject, projectJson, solidStl } from '../src/core/exporters';
 import { fitText, makeShape, setFont, worldContours } from '../src/core/shapes';
-import { emptyDoc, type Doc } from '../src/core/types';
+import { emptyDoc, FONTS, type Doc, type FontId } from '../src/core/types';
 
 beforeAll(async () => {
   await initEngine();
-  const buf = readFileSync('node_modules/@fontsource/fredoka/files/fredoka-latin-600-normal.woff');
-  setFont(opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)));
+  const files = {
+    round: 'fredoka/files/fredoka-latin-600-normal.woff',
+    story: 'fraunces/files/fraunces-latin-700-normal.woff',
+    plain: 'space-grotesk/files/space-grotesk-latin-700-normal.woff',
+  } as const;
+  for (const id of FONTS) {
+    const buf = readFileSync('node_modules/@fontsource/' + files[id]);
+    setFont(opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)), id);
+  }
 });
 
 /** Llavero: placa 50×20, agujero de 5 mm y nombre en relieve. */
@@ -514,5 +521,41 @@ describe('ver mejor (baja visión)', () => {
       for (const contrast of [false, true])
         for (const big of [false, true])
           expect(parseSight(sightHash({ contrast, big }, system), system)).toEqual({ contrast, big });
+  });
+});
+
+describe('tipos de letra', () => {
+  const word = (font?: FontId) => fitText({ ...makeShape('text', 100, 100), text: 'Uxía ñ', h: 20, font });
+  const tall = (s: ReturnType<typeof word>) => {
+    const ys = worldContours(s).flat().map((p) => p[1]);
+    return Math.max(...ys) - Math.min(...ys);
+  };
+  it('cada tipo de letra da un ancho distinto y el mismo alto pedido', () => {
+    const widths = FONTS.map((f) => word(f).w);
+    expect(new Set(widths.map((w) => w.toFixed(2))).size).toBe(FONTS.length);
+    for (const f of FONTS) expect(tall(word(f))).toBeCloseTo(20, 1);
+  });
+  it('un texto sin tipo de letra, o con uno desconocido, usa la redonda', () => {
+    expect(word().w).toBe(word('round').w);
+    expect(word('inventada' as FontId).w).toBe(word('round').w);
+  });
+  it('el llavero sale de una pieza y sin avisos con cualquier tipo de letra', () => {
+    for (const f of FONTS) {
+      const doc = keyring();
+      doc.shapes[2] = fitText({ ...doc.shapes[2], font: f });
+      const r = buildSolid(doc)!;
+      expect(r.pieces).toBe(1);
+      expect(checkSolid(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+      expect(buildLaser({ ...doc, mode: 'laser' }).engrave.length).toBeGreaterThan(3);
+    }
+  });
+  it('el proyecto guarda el tipo de letra y al abrir solo acepta los conocidos', () => {
+    const doc = emptyDoc('print');
+    doc.shapes = [word('story'), word('round'), word(), { ...makeShape('rect', 0, 0), font: 'story' }];
+    const raw = JSON.parse(projectJson(doc));
+    raw.shapes.push({ ...raw.shapes[0], font: 'comic' }, { ...raw.shapes[0], font: 7 });
+    const back = parseProject(JSON.stringify(raw))!.shapes;
+    expect(back.map((s) => s.font)).toEqual(['story', undefined, undefined, undefined, undefined, undefined]);
+    expect(back[0].w).toBeCloseTo(doc.shapes[0].w, 6);
   });
 });

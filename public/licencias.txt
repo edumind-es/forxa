@@ -8,9 +8,9 @@ Dentro de la aplicación van, además, estas obras de terceros, cada una con su 
   - @preact/signals-core 1.14.5 — MIT — Estado
   - three 0.187.0 — MIT — Vista 3D
   - manifold-3d 3.5.5 — Apache-2.0 — Motor de geometría
-  - opentype.js 2.0.0 — MIT — Lectura de la fuente de los textos
-  - @fontsource/fraunces 5.3.0 — OFL-1.1 — Fuente Fraunces
-  - @fontsource/space-grotesk 5.3.0 — OFL-1.1 — Fuente Space Grotesk
+  - opentype.js 2.0.0 — MIT — Lectura de las fuentes de los textos
+  - @fontsource/fraunces 5.3.0 — OFL-1.1 — Fuente Fraunces (interfaz y textos fabricables)
+  - @fontsource/space-grotesk 5.3.0 — OFL-1.1 — Fuente Space Grotesk (interfaz y textos fabricables)
   - @fontsource/fredoka 5.3.0 — OFL-1.1 — Fuente Fredoka (textos fabricables)
 
 ==============================================================================
