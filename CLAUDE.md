@@ -34,13 +34,17 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
 `FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
 (teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión),
 `scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba), `scripts/smoke-varias.mjs`
-(elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas) y `scripts/smoke-vista.mjs` («Ver mejor»:
-contraste medido, tamaño, tablets, zoom del navegador al 200 %). Ver `docs/DESPLIEGUE.md`.
+(elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas) `scripts/smoke-vista.mjs` («Ver mejor»:
+contraste medido, tamaño, tablets, zoom del navegador al 200 %) y `scripts/smoke-letras.mjs` (tipo de letra de un texto,
+deshacer, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
 - `src/core/` — sin interfaz, probado en `test/core.test.ts`:
   - `types.ts` modelo (`Doc`, `Shape`, `Joint`). `shapes.ts` contornos de cada figura.
+  - Tipos de letra de los textos: lista `FONTS` en `types.ts` (`round` Fredoka, `story` Fraunces, `plain` Space Grotesk).
+    Un texto sin `font` usa el primero. Para añadir uno: su id en `FONTS`, su archivo `.woff` en `main.tsx`
+    (y en `test/core.test.ts`) y su nombre `font.<id>` en los dos diccionarios.
   - `engine.ts` booleanas y extrusión con manifold-3d (WASM). Todo objeto WASM pasa por `Scope` y se libera.
   - `joints.ts` encajes (pestaña/ranura de base, pie cruzado); las ranuras derivan de `doc.thickness` + `doc.fit`.
   - `exporters.ts` SVG láser (rojo = corte, negro = grabado), STL binario, proyecto JSON (validado al abrir).
@@ -100,6 +104,7 @@ como `application/wasm`.
   en el build, regenerar `public/licencias.txt` con `node scripts/licencias.mjs` y actualizar `NOTICE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
-- Ideas siguientes: dos pestañas en piezas anchas, girar y cambiar de tamaño varias figuras a la vez, elegir
+- Ideas siguientes: una letra de plantilla (stencil) para recortar textos sin que se caigan los huecos de las letras
+  (necesita una fuente nueva: pedir permiso), dos pestañas en piezas anchas, girar y cambiar de tamaño varias figuras a la vez, elegir
   arrastrando un marco, repartir figuras a la misma distancia, más retos
   (uno con «Hundido» y otro con la pieza de prueba de holgura). IA local: solo como módulo opcional, nunca requisito.

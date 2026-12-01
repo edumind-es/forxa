@@ -4,8 +4,8 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const incluidas = [
   ['preact', 'Interfaz'], ['@preact/signals', 'Estado'], ['@preact/signals-core', 'Estado'], ['three', 'Vista 3D'],
-  ['manifold-3d', 'Motor de geometría'], ['opentype.js', 'Lectura de la fuente de los textos'],
-  ['@fontsource/fraunces', 'Fuente Fraunces'], ['@fontsource/space-grotesk', 'Fuente Space Grotesk'], ['@fontsource/fredoka', 'Fuente Fredoka (textos fabricables)'],
+  ['manifold-3d', 'Motor de geometría'], ['opentype.js', 'Lectura de las fuentes de los textos'],
+  ['@fontsource/fraunces', 'Fuente Fraunces (interfaz y textos fabricables)'], ['@fontsource/space-grotesk', 'Fuente Space Grotesk (interfaz y textos fabricables)'], ['@fontsource/fredoka', 'Fuente Fredoka (textos fabricables)'],
 ];
 const raya = '='.repeat(78);
 let out = `Forxa — licencias de las librerías y fuentes incluidas\n\nForxa es software libre de Luis Vilela Acuña (AGPL-3.0-or-later o EUPL-1.2).\nDentro de la aplicación van, además, estas obras de terceros, cada una con su licencia:\n\n`;

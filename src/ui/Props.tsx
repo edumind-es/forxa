@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import type { Align } from '../core/arrange';
-import type { Shape } from '../core/types';
+import { fitText, localContours, makeShape, pathData } from '../core/shapes';
+import { FONTS } from '../core/types';
+import type { FontId, Shape } from '../core/types';
 import { num, t } from '../i18n';
 import { alignSelected, centerSelected, checkpoint, doc, duplicateSelected, flipSelected, footSelected, multi, orderSelected, patchDoc, patchShape, removeSelected, selected, selectedShapes, tabSelected, unjointSelected } from '../state';
 import { Icon } from './Icons';
@@ -38,11 +40,21 @@ function Stepper(p: { label: string; value: number; step?: number; min: number; 
   );
 }
 
-function Choice<T extends string>(p: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+/** «Aa» dibujado con el contorno real de ese tipo de letra: lo mismo que luego se corta o se imprime. */
+function FontSample(p: { font: FontId }) {
+  const s = fitText({ ...makeShape('text', 0, 0), text: 'Aa', font: p.font, h: 10 });
+  return (
+    <svg class="font-sample" viewBox={`${-s.w / 2} -5 ${s.w} 10`} aria-hidden="true">
+      <path d={pathData(localContours(s), 2)} />
+    </svg>
+  );
+}
+
+function Choice<T extends string>(p: { label: string; value: T; options: [T, ComponentChildren][]; onChange: (v: T) => void; class?: string }) {
   return (
     <div class="field">
       <span class="field-label">{p.label}</span>
-      <div class="segmented" role="group" aria-label={p.label}>
+      <div class={'segmented ' + (p.class ?? '')} role="group" aria-label={p.label}>
         {p.options.map(([v, text]) => (
           <button
             type="button"
@@ -146,6 +158,15 @@ export function Props() {
               onInput={(e) => set({ text: e.currentTarget.value })}
             />
           </div>
+        )}
+        {s.kind === 'text' && (
+          <Choice
+            class="fonts"
+            label={t('props.font')}
+            value={s.font ?? FONTS[0]}
+            options={FONTS.map((f) => [f, <><FontSample font={f} /><span>{t('font.' + f)}</span></>])}
+            onChange={(f) => set({ font: f === FONTS[0] ? undefined : f })}
+          />
         )}
         {s.kind === 'text' && <Stepper label={t('props.size')} value={s.h} min={2} max={300} unit="mm" onChange={(h) => set({ h })} />}
         {s.kind !== 'text' && !socket && <Stepper label={t('props.width')} value={s.w} min={1} max={1000} unit="mm" onChange={(w) => set({ w })} />}

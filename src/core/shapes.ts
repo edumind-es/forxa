@@ -1,11 +1,12 @@
 import type { Font } from 'opentype.js';
-import type { BasicKind, Pt, Shape } from './types';
+import type { BasicKind, FontId, Pt, Shape } from './types';
 
-let font: Font | null = null;
+const fonts: Partial<Record<FontId, Font>> = {};
 const textCache = new Map<string, { contours: Pt[][]; aspect: number }>();
 
-export function setFont(f: Font) {
-  font = f;
+/** Registra un tipo de letra ya leído. Sin `id` es la redonda, la que usan los textos que no dicen otra cosa. */
+export function setFont(f: Font, id: FontId = 'round') {
+  fonts[id] = f;
   textCache.clear();
 }
 
@@ -105,7 +106,7 @@ export function simplifyClosed(pts: Pt[], tol: number): Pt[] {
 /** En los textos el ancho depende del alto y de las letras: lo recalcula. */
 export function fitText(s: Shape): Shape {
   if (s.kind !== 'text') return s;
-  return { ...s, w: Math.max(0.5, s.h * textGeometry(s.text ?? '', s.h).aspect) };
+  return { ...s, w: Math.max(0.5, s.h * textGeometry(s.text ?? '', s.h, s.font).aspect) };
 }
 
 function flattenQuad(out: Pt[], p0: Pt, c: Pt, p1: Pt, n = 6) {
@@ -132,11 +133,13 @@ const TEXT_TOLERANCE = 0.1;
 const TEXT_CACHE_MAX = 200;
 
 /** Contornos de un texto, centrados en el origen y con alto 1. */
-function textGeometry(text: string, h = 10): { contours: Pt[][]; aspect: number } {
+function textGeometry(text: string, h = 10, id: FontId = 'round'): { contours: Pt[][]; aspect: number } {
+  // Si ese tipo de letra no está cargado (o el archivo trae uno desconocido), se usa la redonda.
+  const font = fonts[id] ?? fonts.round;
   // Cuanto más grande es la letra, más fino hay que hilar para que el desvío en milímetros no crezca:
   // cada «escalón» dobla el tamaño (hasta 10, 20, 40… mm) y parte a la mitad la tolerancia.
   const level = Math.max(0, Math.min(6, Math.ceil(Math.log2(Math.max(h, 10) / 10))));
-  const key = level + '|' + text;
+  const key = level + '|' + id + '|' + text;
   const tol = TEXT_TOLERANCE / 2 ** level;
   const hit = textCache.get(key);
   if (hit) return hit;
@@ -264,7 +267,7 @@ function baseContours(s: Shape): Pt[][] {
     case 'path':
       return (s.pts ?? []).map((c) => c.map(([x, y]) => [x * w, y * h] as Pt));
     case 'text': {
-      const g = textGeometry(s.text ?? '', h);
+      const g = textGeometry(s.text ?? '', h, s.font);
       return g.contours.map((c) => c.map(([x, y]) => [x * h, y * h] as Pt));
     }
   }

@@ -3,6 +3,9 @@ export type Kind = 'rect' | 'ellipse' | 'polygon' | 'star' | 'heart' | 'text' | 
 /** Figuras que se crean directamente desde la paleta */
 export type BasicKind = Exclude<Kind, 'path'>;
 export type Mode = 'laser' | 'print';
+/** Tipos de letra de los textos. El primero es el de siempre: un texto sin `font` usa ese. */
+export const FONTS = ['round', 'story', 'plain'] as const;
+export type FontId = (typeof FONTS)[number];
 
 /** Encaje de una figura (ver core/joints.ts). */
 export interface Joint {
@@ -35,6 +38,8 @@ export interface Shape {
   /** Qué hace el láser con esta figura */
   laser: 'cut' | 'engrave';
   text?: string;
+  /** Tipo de letra del texto; si falta, la redonda (`FONTS[0]`) */
+  font?: FontId;
   /** Lados (polígono) o puntas (estrella) */
   sides?: number;
   /** Radio de las esquinas redondeadas (rectángulo) */
