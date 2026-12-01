@@ -27,6 +27,8 @@ export function checkLaser(doc: Doc, r: LaserResult): Check[] {
   if (!r.cut.length) out.push({ level: 'warn', key: 'check.noCut' });
   if (r.thin > THIN_LIMIT) out.push({ level: 'warn', key: 'check.thinLaser' });
   if (r.hidden) out.push({ level: 'warn', key: 'check.hiddenLaser' });
+  if (r.islands) out.push({ level: 'warn', key: 'check.islands', vars: { n: r.islands } });
+  if (r.lost) out.push({ level: 'warn', key: 'check.kerfLost', vars: { k: String(doc.kerf).replace('.', ',') } });
   out.push(...checkJoints(doc));
   if (!out.length) out.push({ level: 'ok', key: 'check.ok' });
   return out;
