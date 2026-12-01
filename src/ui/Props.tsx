@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
+import type { Align } from '../core/arrange';
 import type { Shape } from '../core/types';
 import { num, t } from '../i18n';
-import { centerSelected, checkpoint, doc, duplicateSelected, flipSelected, footSelected, orderSelected, patchDoc, patchShape, removeSelected, selected, tabSelected, unjointSelected } from '../state';
+import { alignSelected, centerSelected, checkpoint, doc, duplicateSelected, flipSelected, footSelected, multi, orderSelected, patchDoc, patchShape, removeSelected, selected, selectedShapes, tabSelected, unjointSelected } from '../state';
 import { Icon } from './Icons';
 
 function Stepper(p: { label: string; value: number; step?: number; min: number; max: number; unit?: string; onChange: (v: number) => void }) {
@@ -92,12 +93,40 @@ function JointBox({ s }: { s: Shape }) {
   );
 }
 
+const ALIGN: [Align, string][] = [
+  ['left', 'alignLeft'], ['centerX', 'alignCenterX'], ['right', 'alignRight'],
+  ['top', 'alignTop'], ['centerY', 'alignCenterY'], ['bottom', 'alignBottom'],
+];
+
 export function Props() {
   const s = selected.value;
+  const many = selectedShapes.value.length;
   const mode = doc.value.mode;
-  let body: ComponentChildren = <p class="hint">{t('props.none')}</p>;
+  let body: ComponentChildren = <p class="hint">{t(multi.value ? 'multi.hint' : 'props.none')}</p>;
   let title = t('props.title');
-  if (s) {
+  if (many > 1) {
+    // Varias figuras a la vez: se colocan y se copian juntas; las medidas se cambian de una en una.
+    title = t('multi.title', { n: many });
+    body = (
+      <>
+        <p class="hint">{t('multi.info')}</p>
+        <div class="field">
+          <span class="field-label">{t('multi.align')}</span>
+          <div class="align-grid" role="group" aria-label={t('multi.align')}>
+            {ALIGN.map(([how, icon]) => (
+              <button type="button" class="btn" onClick={() => alignSelected(how)} aria-label={t('multi.' + icon)} title={t('multi.' + icon)}>
+                <Icon name={icon} /> {t('multi.' + how)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="btn" onClick={duplicateSelected}><Icon name="copy" /> {t('props.duplicate')}</button>
+          <button type="button" class="btn danger" onClick={removeSelected}><Icon name="trash" /> {t('props.delete')}</button>
+        </div>
+      </>
+    );
+  } else if (s) {
     const set = (patch: Partial<Shape>) => patchShape(s.id, patch);
     const socket = s.joint?.type === 'socket';
     const foot = s.joint?.type === 'notch';

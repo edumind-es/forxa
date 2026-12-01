@@ -4,11 +4,13 @@ import { jointEnv, jointParts } from '../core/joints';
 import { localContours, pathData, rotatePt, simplify } from '../core/shapes';
 import { bed, type Pt, type Shape } from '../core/types';
 import { num, t } from '../i18n';
-import { addPath, checkpoint, doc, fitView, patchShape, selected, selectedId, tool, view, zoomBy } from '../state';
+import { addPath, checkpoint, doc, fitView, multi, patchShape, selectAll, selected, selectedId, selectedIds, selectedShapes, setShapes, tool, view, zoomBy } from '../state';
 import { Icon } from './Icons';
 
 type Gesture =
-  | { type: 'move'; id: string; start: Pt; orig: Shape; moved: boolean }
+  // `origs` son todas las figuras que se mueven a la vez; `id`, la que se ha cogido (la que manda en el imán).
+  // `tap` dice qué hacer si al final no se ha arrastrado: dejar elegida solo esa figura, o quitarla de la selección.
+  | { type: 'move'; id: string; start: Pt; origs: Shape[]; moved: boolean; tap?: 'only' | 'off' }
   | { type: 'resize'; id: string; orig: Shape; sx: number; sy: number; moved: boolean }
   | { type: 'rotate'; id: string; orig: Shape; moved: boolean }
   | { type: 'pan'; startClient: Pt; origView: { cx: number; cy: number; w: number }; moved: boolean }
@@ -64,6 +66,21 @@ export function Editor() {
     } else gesture.current = g;
   };
 
+  /** Al tocar una figura: se decide qué queda elegido y empieza el arrastre (de todas las elegidas a la vez). */
+  const pick = (e: PointerEvent, s: Shape) => {
+    const ids = selectedIds.value;
+    const has = ids.includes(s.id);
+    let tap: 'only' | 'off' | undefined;
+    if (multi.value || e.shiftKey || e.ctrlKey || e.metaKey) {
+      // Elegir varias: tocar una figura la añade; tocar una que ya estaba la quita (si no se arrastra).
+      if (has) tap = 'off';
+      else selectedIds.value = [...ids, s.id];
+    } else if (has && ids.length > 1) tap = 'only';
+    else selectedId.value = s.id;
+    const now = selectedIds.value;
+    begin(e, { type: 'move', id: s.id, start: toMm(e), origs: doc.value.shapes.filter((o) => now.includes(o.id)), moved: false, tap });
+  };
+
   const touch = (g: { moved: boolean }) => {
     if (!g.moved) {
       g.moved = true;
@@ -101,16 +118,23 @@ export function Editor() {
       const dx = p[0] - g.start[0], dy = p[1] - g.start[1];
       if (!g.moved && Math.hypot(dx, dy) < px(4)) return;
       touch(g);
-      let x = snap(g.orig.x + dx), y = snap(g.orig.y + dy);
-      // Imán: si el centro pasa cerca del centro de otra figura, se alinea con ella.
+      const lead = g.origs.find((o) => o.id === g.id) ?? g.origs[0];
+      const from = new Map(g.origs.map((o) => [o.id, o]));
+      let x = snap(lead.x + dx), y = snap(lead.y + dy);
+      // Imán: si el centro pasa cerca del centro de otra figura (de las que no se mueven), se alinea con ella.
       const gd: { x?: number; y?: number } = {};
       for (const o of doc.value.shapes) {
-        if (o.id === g.id) continue;
+        if (from.has(o.id)) continue;
         if (gd.x === undefined && Math.abs(o.x - x) < px(7)) { x = o.x; gd.x = o.x; }
         if (gd.y === undefined && Math.abs(o.y - y) < px(7)) { y = o.y; gd.y = o.y; }
       }
       setGuides(gd);
-      patchShape(g.id, { x, y });
+      // Todas las figuras elegidas se desplazan lo mismo que la que se ha cogido.
+      const ox = x - lead.x, oy = y - lead.y;
+      setShapes(doc.value.shapes.map((s) => {
+        const o = from.get(s.id);
+        return o ? { ...s, x: o.x + ox, y: o.y + oy } : s;
+      }));
     } else if (g.type === 'resize') {
       touch(g);
       const o = g.orig;
@@ -151,9 +175,10 @@ export function Editor() {
     }
     if (g?.type === 'move' && g.moved) {
       // Deja las coordenadas de las figuras redondeadas tras soltar.
-      const s = doc.value.shapes.find((x) => x.id === g.id);
-      if (s) patchShape(g.id, { x: +s.x.toFixed(2), y: +s.y.toFixed(2) });
-    }
+      const ids = g.origs.map((o) => o.id);
+      setShapes(doc.value.shapes.map((s) => (ids.includes(s.id) ? { ...s, x: +s.x.toFixed(2), y: +s.y.toFixed(2) } : s)));
+    } else if (g?.type === 'move' && g.tap === 'off') selectedIds.value = selectedIds.value.filter((id) => id !== g.id);
+    else if (g?.type === 'move' && g.tap === 'only') selectedId.value = g.id;
     if (pointers.current.size === 0) gesture.current = null;
     setGuides({});
   };
@@ -174,6 +199,7 @@ export function Editor() {
   });
 
   const sel = selected.value;
+  const picked = selectedShapes.value;
   const env = jointEnv(d);
   const major = v.w > 400 ? 50 : 10;
   const ticks = (max: number) => Array.from({ length: Math.floor(max / major) + 1 }, (_, i) => i * major);
@@ -181,6 +207,15 @@ export function Editor() {
 
   return (
     <div class="canvas-wrap">
+      {/* Va antes del tablero para que con el tabulador se llegue a él antes que a las figuras. */}
+      {d.shapes.length > 1 && tool.value === 'select' && (
+        <div class="pick">
+          <button type="button" class={'btn' + (multi.value ? ' on' : '')} aria-pressed={multi.value} onClick={() => (multi.value = !multi.value)}>
+            <Icon name="multi" /> {t('multi.toggle')}
+          </button>
+          {multi.value && <button type="button" class="btn" onClick={selectAll}>{t('multi.all')}</button>}
+        </div>
+      )}
       <svg
         ref={svgRef}
         class="canvas"
@@ -217,16 +252,23 @@ export function Editor() {
             <g
               key={s.id}
               transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}
-              stroke-width={px(s.id === sel?.id ? 2.5 : 1.5)}
+              stroke-width={px(picked.includes(s) ? 2.5 : 1.5)}
               // Teclado: el tabulador recorre las figuras y las selecciona; las flechas las mueven.
               tabIndex={0}
               role="button"
               aria-label={shapeLabel(s)}
-              onFocus={() => (selectedId.value = s.id)}
-              onPointerDown={(e) => {
-                selectedId.value = s.id;
-                begin(e, { type: 'move', id: s.id, start: toMm(e), orig: s, moved: false });
+              aria-pressed={picked.includes(s)}
+              // Al llegar con el tabulador la figura queda elegida; con «Elegir varias» se elige con Espacio o Intro.
+              onFocus={() => {
+                if (!gesture.current && !multi.value && !picked.includes(s)) selectedId.value = s.id;
               }}
+              onKeyDown={(e) => {
+                if (e.key !== ' ' && e.key !== 'Enter') return;
+                e.preventDefault();
+                if (!multi.value) selectedId.value = s.id;
+                else selectedIds.value = picked.includes(s) ? selectedIds.value.filter((id) => id !== s.id) : [...selectedIds.value, s.id];
+              }}
+              onPointerDown={(e) => pick(e, s)}
             >
               {joint.add.length > 0 && <path class={cls + ' joint'} d={pathData(joint.add)} fill={fill} />}
               <path class={cls} d={pathData(localContours(s))} fill={fill} fill-rule="nonzero" />
@@ -267,6 +309,12 @@ export function Editor() {
           <text x={vx + px(4)} y={vy + px(16)} class="ruler-unit">mm</text>
         </g>
 
+        {picked.length > 1 && tool.value === 'select' && picked.map((s) => (
+          <g key={'m' + s.id} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`} class="selection many" aria-hidden="true">
+            <rect x={-s.w / 2 - px(4)} y={-s.h / 2 - px(4)} width={s.w + px(8)} height={s.h + px(8)} rx={px(4)} fill="none" stroke-width={px(2)} stroke-dasharray={`${px(6)} ${px(4)}`} />
+          </g>
+        ))}
+
         {sel && tool.value === 'select' && (
           <g transform={`translate(${sel.x} ${sel.y}) rotate(${sel.rot})`} class="selection">
             <rect x={-sel.w / 2} y={-sel.h / 2} width={sel.w} height={sel.h} fill="none" stroke-width={px(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />
@@ -291,7 +339,7 @@ export function Editor() {
               class="shape-hit"
               d={pathData(localContours(sel))}
               fill="transparent"
-              onPointerDown={(e) => begin(e, { type: 'move', id: sel.id, start: toMm(e), orig: sel, moved: false })}
+              onPointerDown={(e) => pick(e, sel)}
             />
             <g class="dims" font-size={px(14)} aria-hidden="true">
               <text x="0" y={sel.h / 2 + px(38)} text-anchor="middle">{num(sel.w)} mm</text>
@@ -303,6 +351,7 @@ export function Editor() {
 
       {d.shapes.length === 0 && tool.value === 'select' && <p class="canvas-empty">{t('canvas.empty')}</p>}
       {tool.value === 'draw' && <p class="draw-hint" aria-live="polite">{t('draw.hint')}</p>}
+      {multi.value && <p class="draw-hint" aria-live="polite">{picked.length ? t('multi.count', { n: picked.length }) : t('multi.hint')}</p>}
 
       <div class="zoom">
         <button type="button" class="icon-btn" onClick={() => zoomBy(1 / 1.3)} aria-label={t('canvas.zoomIn')} title={t('canvas.zoomIn')}><Icon name="plus" /></button>

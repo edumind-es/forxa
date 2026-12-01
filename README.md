@@ -8,6 +8,7 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
 - **Local y privado**: es una web estática. Todo el cálculo ocurre en el navegador; no hay
   servidor de aplicación, cuentas, analítica ni peticiones a terceros (fuentes y librerías van incluidas).
 - **Crea y edita**: figuras básicas, texto, biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
+- **Varias figuras a la vez**: botón «Elegir varias» (o Mayús + clic, o Ctrl+A) para moverlas, alinearlas, duplicarlas o borrarlas juntas.
 - **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
 - **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado; se corta de dentro afuera,
   los agujeros antes que el borde de su pieza).

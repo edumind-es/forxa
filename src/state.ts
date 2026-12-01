@@ -1,13 +1,29 @@
 import { computed, effect, signal } from '@preact/signals';
 import { checkLaser, checkSolid, type Check } from './core/checks';
 import { buildLaser, buildSolid, type LaserResult, type SolidResult } from './core/engine';
+import { alignShapes, type Align } from './core/arrange';
 import { addFoot, addTab, calibrationShapes, inside, removeJoint, syncJoints } from './core/joints';
 import { fitText, makePathShape, makeShape, newId, worldContours } from './core/shapes';
 import { bed, emptyDoc, type BasicKind, type Doc, type Mode, type Pt, type Shape } from './core/types';
 
 export const ready = signal(false);
 export const doc = signal<Doc>(emptyDoc());
-export const selectedId = signal<string | null>(null);
+/** Figuras elegidas. Normalmente una; con «Elegir varias» (o Mayús + clic), las que se quiera. */
+export const selectedIds = signal<string[]>([]);
+/** Modo «Elegir varias»: cada toque añade o quita una figura de la selección (pensado para el dedo). */
+export const multi = signal(false);
+/** La figura elegida cuando es una sola. Asignarle un valor deja elegida solo esa figura (o ninguna). */
+export const selectedId = {
+  get value(): string | null {
+    const ids = selectedIds.value;
+    return ids.length === 1 ? ids[0] : null;
+  },
+  set value(id: string | null) {
+    const ids = selectedIds.value;
+    if (id ? ids.length === 1 && ids[0] === id : !ids.length) return;
+    selectedIds.value = id ? [id] : [];
+  },
+};
 /** Ha cambiado algo desde la última vez que se guardó */
 export const dirty = signal(false);
 /** Cuántas veces se ha exportado (lo usan los retos) */
@@ -50,12 +66,43 @@ export function redo() {
 }
 
 function keepSelection() {
-  if (!doc.value.shapes.some((s) => s.id === selectedId.value)) selectedId.value = null;
+  const alive = selectedIds.value.filter((id) => doc.value.shapes.some((s) => s.id === id));
+  if (alive.length !== selectedIds.value.length) selectedIds.value = alive;
 }
 
-export const selected = computed<Shape | null>(
-  () => doc.value.shapes.find((s) => s.id === selectedId.value) ?? null,
-);
+/** Las figuras elegidas, en el orden del diseño. */
+export const selectedShapes = computed<Shape[]>(() => {
+  const ids = selectedIds.value;
+  return ids.length ? doc.value.shapes.filter((s) => ids.includes(s.id)) : [];
+});
+
+/** La figura elegida, solo cuando es exactamente una (medidas, encajes, espejo… van de una en una). */
+export const selected = computed<Shape | null>(() => (selectedShapes.value.length === 1 ? selectedShapes.value[0] : null));
+
+// «Elegir varias» solo tiene sentido con dos figuras o más y sin estar dibujando.
+effect(() => {
+  if (multi.value && (doc.value.shapes.length < 2 || tool.value !== 'select')) multi.value = false;
+});
+
+export function selectAll() {
+  selectedIds.value = doc.value.shapes.map((s) => s.id);
+}
+
+/** Mueve todas las figuras elegidas lo mismo (flechas del teclado). */
+export function moveSelected(dx: number, dy: number) {
+  const ids = selectedIds.value;
+  if (!ids.length || (!dx && !dy)) return;
+  checkpoint();
+  setShapes(doc.value.shapes.map((s) => (ids.includes(s.id) ? { ...s, x: +(s.x + dx).toFixed(2), y: +(s.y + dy).toFixed(2) } : s)));
+}
+
+/** Alinea entre sí las figuras elegidas (hacen falta dos o más). */
+export function alignSelected(how: Align) {
+  const next = alignShapes(doc.value.shapes, selectedIds.value, how);
+  if (next === doc.value.shapes || next.every((s, i) => s === doc.value.shapes[i])) return;
+  checkpoint();
+  setShapes(next);
+}
 
 export function setShapes(shapes: Shape[]) {
   doc.value = syncJoints({ ...doc.value, shapes });
@@ -141,25 +188,30 @@ export function addShape(kind: BasicKind) {
 }
 
 export function removeSelected() {
-  if (!selected.value) return;
+  const ids = selectedIds.value;
+  if (!ids.length) return;
   checkpoint();
   // Al borrar una pieza se van con ella su ranura de base o su pie.
-  const id = selectedId.value;
-  setShapes(doc.value.shapes.filter((s) => s.id !== id && s.joint?.of !== id));
-  selectedId.value = null;
+  setShapes(doc.value.shapes.filter((s) => !ids.includes(s.id) && !(s.joint?.of && ids.includes(s.joint.of))));
+  selectedIds.value = [];
 }
 
 export function duplicateSelected() {
-  const s = selected.value;
-  if (!s) return;
+  const ids = selectedIds.value;
+  if (!ids.length) return;
   checkpoint();
-  const copy = { ...s, id: newId(), x: s.x + 5, y: s.y + 5 };
-  // Una pieza con encaje se duplica con su ranura de base o su pie.
-  const partners = doc.value.shapes
-    .filter((p) => p.joint?.of === s.id)
-    .map((p) => ({ ...p, id: newId(), x: p.x + 5, y: p.y + 5, joint: { ...p.joint!, of: copy.id } }));
-  setShapes([...doc.value.shapes, copy, ...partners]);
-  selectedId.value = copy.id;
+  // Una pieza con encaje se duplica con su ranura de base o su pie, y cada copia apunta a la pieza copiada.
+  const group = doc.value.shapes.filter((p) => ids.includes(p.id) || (!!p.joint?.of && ids.includes(p.joint.of)));
+  const fresh = new Map(group.map((p) => [p.id, newId()]));
+  const copies = group.map((p) => ({
+    ...p,
+    id: fresh.get(p.id)!,
+    x: p.x + 5,
+    y: p.y + 5,
+    joint: p.joint?.of && fresh.has(p.joint.of) ? { ...p.joint, of: fresh.get(p.joint.of) } : p.joint,
+  }));
+  setShapes([...doc.value.shapes, ...copies]);
+  selectedIds.value = ids.filter((id) => fresh.has(id)).map((id) => fresh.get(id)!);
 }
 
 /** Trae la figura seleccionada delante de todas, o la manda detrás (para poder coger la que queda debajo). */

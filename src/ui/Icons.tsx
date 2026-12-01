@@ -40,6 +40,13 @@ const paths: Record<string, JSX.Element> = {
   tab: <path d="M12 12h40v28H40v12H24V40H12Z" />,
   foot: <path d="M26 8h12v34M26 8v34M8 56c0-10 8-14 18-14h12c10 0 18 4 18 14Z" />,
   laser: <path d="M32 6v22M24 28h16l-8 12ZM8 54h48M18 48l-6 6M46 48l6 6M32 44v10" />,
+  multi: <><path d="M10 18v-8h8M28 10h8M46 10h8v8M54 28v8M54 46v8h-8M36 54h-8M18 54h-8v-8M10 36v-8" /><circle cx="25" cy="26" r="5" /><rect x="33" y="33" width="10" height="10" rx="2" /></>,
+  alignLeft: <path d="M10 8v48M18 16h30v12H18ZM18 36h18v12H18Z" />,
+  alignCenterX: <path d="M32 8v48M16 16h32v12H16ZM23 36h18v12H23Z" />,
+  alignRight: <path d="M54 8v48M46 16H16v12h30ZM46 36H28v12h18Z" />,
+  alignTop: <path d="M8 10h48M16 18v30h12V18ZM36 18v18h12V18Z" />,
+  alignCenterY: <path d="M8 32h48M16 16v32h12V16ZM36 23v18h12V23Z" />,
+  alignBottom: <path d="M8 54h48M16 46V16h12v30ZM36 46V28h12v18Z" />,
 };
 
 export function Icon({ name, label }: { name: string; label?: string }) {
