@@ -46,6 +46,9 @@ const paths: Record<string, JSX.Element> = {
   alignRight: <path d="M54 8v48M46 16H16v12h30ZM46 36H28v12h18Z" />,
   alignTop: <path d="M8 10h48M16 18v30h12V18ZM36 18v18h12V18Z" />,
   alignCenterY: <path d="M8 32h48M16 16v32h12V16ZM36 23v18h12V23Z" />,
+  eye: <><path d="M6 32c7-11 16-17 26-17s19 6 26 17c-7 11-16 17-26 17S13 43 6 32Z" /><circle cx="32" cy="32" r="8" /></>,
+  contrast: <><circle cx="32" cy="32" r="22" /><path d="M32 10a22 22 0 0 1 0 44Z" fill="currentColor" /></>,
+  bigger: <path d="M6 50l8-22 8 22M9 42h10M28 50l13-36 13 36M32.5 38h17" />,
   alignBottom: <path d="M8 54h48M16 46V16h12v30ZM36 46V28h12v18Z" />,
 };
 

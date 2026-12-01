@@ -14,6 +14,7 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
   los agujeros antes que el borde de su pieza).
 - **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas,
   trozos que se caen dentro de un agujero y huecos más estrechos que el corte del láser.
+- **Ver mejor** (baja visión): más contraste y líneas más gruesas, y letra, botones y números más grandes. Arranca solo con más contraste si el dispositivo lo pide; la elección va en la dirección de la página (`#ver=contraste+grande`), no en el dispositivo.
 - **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
 
 ## Desarrollo

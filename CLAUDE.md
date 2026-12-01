@@ -33,8 +33,9 @@ Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
 Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
 `FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
 (teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión),
-`scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba) y `scripts/smoke-varias.mjs`
-(elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas). Ver `docs/DESPLIEGUE.md`.
+`scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba), `scripts/smoke-varias.mjs`
+(elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas) y `scripts/smoke-vista.mjs` («Ver mejor»:
+contraste medido, tamaño, tablets, zoom del navegador al 200 %). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
@@ -54,6 +55,10 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
 - `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` simulación láser y revisión; `Solid3D.tsx` vista 3D
   (three.js, en carga diferida);
   `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
+- `src/a11y.ts` — «Ver mejor» (baja visión): señales `contrast` y `big`. Ponen `data-ver` en `<html>` (los estilos
+  cuelgan de `[data-ver~='contraste']` y `[data-ver~='grande']`) y se apuntan en la dirección (`#ver=contraste+grande`),
+  nunca en el dispositivo. Los colores del tablero son variables de `styles.css` (`--grid-10`, `--cut`…): no poner
+  colores fijos en `Editor.tsx`. Allí, `line()` es para grosores de línea y `u()` para números y tiradores.
 - `src/stamps.ts` biblioteca de formas; `src/challenges.ts` retos guiados que se comprueban solos.
 
 Modelo mental: cada figura es **pieza**, **agujero** o (solo en 3D) **hundido** (`sunk`: rebaja la pieza desde arriba;

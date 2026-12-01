@@ -7,7 +7,7 @@ import {
   addPath, addShape, canExport, canRedo, canUndo, dirty, doc, duplicateSelected, loadDoc, moveSelected, multi, ready,
   redo, removeSelected, selectAll, selectedIds, setMode, tool, undo,
 } from '../state';
-import { ChallengeCard, ChallengePicker, download, ExportDialog, safeName, SettingsDialog, StampDialog } from './Dialogs';
+import { ChallengeCard, ChallengePicker, download, ExportDialog, safeName, SettingsDialog, StampDialog, ViewDialog } from './Dialogs';
 import { importSvg } from './importSvg';
 import { Editor } from './Editor';
 import { Footer } from './Footer';
@@ -18,7 +18,7 @@ import { Props } from './Props';
 const KINDS: BasicKind[] = ['rect', 'ellipse', 'polygon', 'star', 'heart', 'text'];
 
 export function App() {
-  const [dialog, setDialog] = useState<null | 'export' | 'settings' | 'challenges' | 'stamps'>(null);
+  const [dialog, setDialog] = useState<null | 'export' | 'settings' | 'challenges' | 'stamps' | 'view'>(null);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [name, setName] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -113,15 +113,16 @@ export function App() {
         </div>
 
         <nav class="tools" aria-label="Forxa">
-          <button type="button" class="tool" onClick={undo} disabled={!canUndo.value}><Icon name="undo" /><span>{t('top.undo')}</span></button>
-          <button type="button" class="tool" onClick={redo} disabled={!canRedo.value}><Icon name="redo" /><span>{t('top.redo')}</span></button>
+          <button type="button" class="tool" onClick={undo} disabled={!canUndo.value} aria-label={t('top.undo')} title={t('top.undo')}><Icon name="undo" /><span>{t('top.undo')}</span></button>
+          <button type="button" class="tool" onClick={redo} disabled={!canRedo.value} aria-label={t('top.redo')} title={t('top.redo')}><Icon name="redo" /><span>{t('top.redo')}</span></button>
           <span class="sep" />
-          <button type="button" class="tool" onClick={fresh}><Icon name="new" /><span>{t('top.new')}</span></button>
-          <button type="button" class="tool" onClick={() => fileRef.current?.click()}><Icon name="open" /><span>{t('top.open')}</span></button>
-          <button type="button" class="tool" onClick={save}><Icon name="save" /><span>{t('top.save')}</span></button>
+          <button type="button" class="tool" onClick={fresh} aria-label={t('top.new')} title={t('top.new')}><Icon name="new" /><span>{t('top.new')}</span></button>
+          <button type="button" class="tool" onClick={() => fileRef.current?.click()} aria-label={t('top.open')} title={t('top.open')}><Icon name="open" /><span>{t('top.open')}</span></button>
+          <button type="button" class="tool" onClick={save} aria-label={t('top.save')} title={t('top.save')}><Icon name="save" /><span>{t('top.save')}</span></button>
           <span class="sep" />
-          <button type="button" class="tool" onClick={() => setDialog('challenges')}><Icon name="flag" /><span>{t('top.challenges')}</span></button>
-          <button type="button" class="tool" onClick={() => setDialog('settings')}><Icon name="gear" /><span>{t('top.settings')}</span></button>
+          <button type="button" class="tool" onClick={() => setDialog('challenges')} aria-label={t('top.challenges')} title={t('top.challenges')}><Icon name="flag" /><span>{t('top.challenges')}</span></button>
+          <button type="button" class="tool" onClick={() => setDialog('settings')} aria-label={t('top.settings')} title={t('top.settings')}><Icon name="gear" /><span>{t('top.settings')}</span></button>
+          <button type="button" class="tool" onClick={() => setDialog('view')} aria-label={t('top.view')} title={t('top.view')}><Icon name="eye" /><span>{t('top.view')}</span></button>
           <button type="button" class="tool lang" onClick={() => (lang.value = lang.value === 'es' ? 'gl' : 'es')} aria-label={t('top.lang')} title={t('top.lang')}>
             <b>{lang.value === 'es' ? 'ES' : 'GL'}</b><span>{t('top.lang')}</span>
           </button>
@@ -158,6 +159,7 @@ export function App() {
 
       {dialog === 'export' && <ExportDialog name={name} setName={setName} onClose={() => setDialog(null)} />}
       {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(null)} />}
+      {dialog === 'view' && <ViewDialog onClose={() => setDialog(null)} />}
       {dialog === 'stamps' && <StampDialog onClose={() => setDialog(null)} />}
       {dialog === 'challenges' && (
         <ChallengePicker

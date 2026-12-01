@@ -3,6 +3,7 @@ import { mergeContours } from '../core/engine';
 import { jointEnv, jointParts } from '../core/joints';
 import { localContours, pathData, rotatePt, simplify } from '../core/shapes';
 import { bed, type Pt, type Shape } from '../core/types';
+import { big, contrast } from '../a11y';
 import { num, t } from '../i18n';
 import { addPath, checkpoint, doc, fitView, multi, patchShape, selectAll, selected, selectedId, selectedIds, selectedShapes, setShapes, tool, view, zoomBy } from '../state';
 import { Icon } from './Icons';
@@ -48,6 +49,9 @@ export function Editor() {
   const vh = v.w * (size.h / size.w);
   const vx = v.cx - v.w / 2, vy = v.cy - vh / 2;
   const px = (n: number) => n * mmPerPx;
+  // «Ver mejor»: con más contraste las líneas engordan; con «Más grande» crecen números y tiradores.
+  const line = (n: number) => px(n * (contrast.value ? 1.8 : 1));
+  const u = (n: number) => px(n * (big.value ? 1.25 : 1));
 
   const toMm = (e: { clientX: number; clientY: number }): Pt => {
     const r = svgRef.current!.getBoundingClientRect();
@@ -203,7 +207,7 @@ export function Editor() {
   const env = jointEnv(d);
   const major = v.w > 400 ? 50 : 10;
   const ticks = (max: number) => Array.from({ length: Math.floor(max / major) + 1 }, (_, i) => i * major);
-  const fontMm = px(12);
+  const fontMm = u(12);
 
   return (
     <div class="canvas-wrap">
@@ -229,20 +233,20 @@ export function Editor() {
       >
         <defs>
           <pattern id="grid1" width="1" height="1" patternUnits="userSpaceOnUse">
-            <path d="M1 0H0V1" fill="none" stroke="#e2e8f0" stroke-width={px(1)} />
+            <path class="grid-1" d="M1 0H0V1" fill="none" stroke-width={px(1)} />
           </pattern>
           <pattern id="grid10" width="10" height="10" patternUnits="userSpaceOnUse">
             {v.w < 130 && <rect width="10" height="10" fill="url(#grid1)" />}
-            <path d="M10 0H0V10" fill="none" stroke="#cbd5e1" stroke-width={px(1)} />
+            <path class="grid-10" d="M10 0H0V10" fill="none" stroke-width={line(1)} />
           </pattern>
           <pattern id="hatch" width={px(8)} height={px(8)} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width={px(8)} height={px(8)} fill="#f1f4f8" />
-            <line x1="0" y1="0" x2="0" y2={px(8)} stroke="#64748b" stroke-width={px(3)} />
+            <rect class="hatch-bg" width={px(8)} height={px(8)} />
+            <line class="hatch-line" x1="0" y1="0" x2="0" y2={px(8)} stroke-width={px(3)} />
           </pattern>
         </defs>
 
-        <rect x="0" y="0" width={b.w} height={b.d} fill="#ffffff" />
-        <rect x="0" y="0" width={b.w} height={b.d} fill="url(#grid10)" stroke="#64748b" stroke-width={px(2)} />
+        <rect class="board" x="0" y="0" width={b.w} height={b.d} />
+        <rect class="board-edge" x="0" y="0" width={b.w} height={b.d} fill="url(#grid10)" stroke-width={line(2)} />
 
         {d.shapes.map((s) => {
           const cls = s.hole ? 'shape hole' : d.mode === 'laser' ? `shape ${s.sunk ? 'engrave' : s.laser}` : s.sunk ? 'shape sunk' : 'shape solid';
@@ -252,7 +256,7 @@ export function Editor() {
             <g
               key={s.id}
               transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`}
-              stroke-width={px(picked.includes(s) ? 2.5 : 1.5)}
+              stroke-width={line(picked.includes(s) ? 2.5 : 1.5)}
               // Teclado: el tabulador recorre las figuras y las selecciona; las flechas las mueven.
               tabIndex={0}
               role="button"
@@ -294,37 +298,37 @@ export function Editor() {
           <path class="stroke" d={'M' + stroke.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join('L') + 'Z'} stroke-width={px(3)} />
         )}
 
-        {guides.x !== undefined && <line class="guide" x1={guides.x} x2={guides.x} y1={vy} y2={vy + vh} stroke-width={px(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />}
-        {guides.y !== undefined && <line class="guide" y1={guides.y} y2={guides.y} x1={vx} x2={vx + v.w} stroke-width={px(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />}
+        {guides.x !== undefined && <line class="guide" x1={guides.x} x2={guides.x} y1={vy} y2={vy + vh} stroke-width={line(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />}
+        {guides.y !== undefined && <line class="guide" y1={guides.y} y2={guides.y} x1={vx} x2={vx + v.w} stroke-width={line(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />}
 
         <g class="ruler" font-size={fontMm} aria-hidden="true">
-          <rect x={vx} y={vy} width={v.w} height={px(22)} />
-          <rect x={vx} y={vy} width={px(30)} height={vh} />
-          {ticks(b.w).filter((x) => x > vx + px(34) && x < vx + v.w).map((x) => (
-            <text x={x} y={vy + px(16)} text-anchor="middle">{x}</text>
+          <rect x={vx} y={vy} width={v.w} height={u(22)} />
+          <rect x={vx} y={vy} width={u(30)} height={vh} />
+          {ticks(b.w).filter((x) => x > vx + u(34) && x < vx + v.w).map((x) => (
+            <text x={x} y={vy + u(16)} text-anchor="middle">{x}</text>
           ))}
-          {ticks(b.d).filter((y) => y > vy + px(26) && y < vy + vh).map((y) => (
-            <text x={vx + px(26)} y={y + fontMm * 0.35} text-anchor="end">{y}</text>
+          {ticks(b.d).filter((y) => y > vy + u(26) && y < vy + vh).map((y) => (
+            <text x={vx + u(26)} y={y + fontMm * 0.35} text-anchor="end">{y}</text>
           ))}
-          <text x={vx + px(4)} y={vy + px(16)} class="ruler-unit">mm</text>
+          <text x={vx + u(4)} y={vy + u(16)} class="ruler-unit">mm</text>
         </g>
 
         {picked.length > 1 && tool.value === 'select' && picked.map((s) => (
           <g key={'m' + s.id} transform={`translate(${s.x} ${s.y}) rotate(${s.rot})`} class="selection many" aria-hidden="true">
-            <rect x={-s.w / 2 - px(4)} y={-s.h / 2 - px(4)} width={s.w + px(8)} height={s.h + px(8)} rx={px(4)} fill="none" stroke-width={px(2)} stroke-dasharray={`${px(6)} ${px(4)}`} />
+            <rect x={-s.w / 2 - px(4)} y={-s.h / 2 - px(4)} width={s.w + px(8)} height={s.h + px(8)} rx={px(4)} fill="none" stroke-width={line(2)} stroke-dasharray={`${px(6)} ${px(4)}`} />
           </g>
         ))}
 
         {sel && tool.value === 'select' && (
           <g transform={`translate(${sel.x} ${sel.y}) rotate(${sel.rot})`} class="selection">
-            <rect x={-sel.w / 2} y={-sel.h / 2} width={sel.w} height={sel.h} fill="none" stroke-width={px(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />
-            <line x1="0" y1={-sel.h / 2} x2="0" y2={-sel.h / 2 - px(40)} stroke-width={px(1.5)} />
+            <rect x={-sel.w / 2} y={-sel.h / 2} width={sel.w} height={sel.h} fill="none" stroke-width={line(1.5)} stroke-dasharray={`${px(6)} ${px(4)}`} />
+            <line x1="0" y1={-sel.h / 2} x2="0" y2={-sel.h / 2 - px(40)} stroke-width={line(1.5)} />
             <g
               class="handle rotate"
               onPointerDown={(e) => begin(e, { type: 'rotate', id: sel.id, orig: sel, moved: false })}
             >
               <circle cx="0" cy={-sel.h / 2 - px(40)} r={px(22)} fill="transparent" stroke="none" />
-              <circle cx="0" cy={-sel.h / 2 - px(40)} r={px(9)} stroke-width={px(2)} />
+              <circle cx="0" cy={-sel.h / 2 - px(40)} r={u(9)} stroke-width={line(2)} />
             </g>
             {sel.joint?.type !== 'socket' && ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sy]) => (
               <g
@@ -332,7 +336,7 @@ export function Editor() {
                 onPointerDown={(e) => begin(e, { type: 'resize', id: sel.id, orig: sel, sx, sy, moved: false })}
               >
                 <circle cx={sx * (sel.w / 2 + px(10))} cy={sy * (sel.h / 2 + px(10))} r={px(22)} fill="transparent" stroke="none" />
-                <rect x={sx * (sel.w / 2 + px(10)) - px(9)} y={sy * (sel.h / 2 + px(10)) - px(9)} width={px(18)} height={px(18)} rx={px(5)} stroke-width={px(2)} />
+                <rect x={sx * (sel.w / 2 + px(10)) - u(9)} y={sy * (sel.h / 2 + px(10)) - u(9)} width={u(18)} height={u(18)} rx={px(5)} stroke-width={line(2)} />
               </g>
             ))}
             <path
@@ -341,9 +345,9 @@ export function Editor() {
               fill="transparent"
               onPointerDown={(e) => pick(e, sel)}
             />
-            <g class="dims" font-size={px(14)} aria-hidden="true">
-              <text x="0" y={sel.h / 2 + px(38)} text-anchor="middle">{num(sel.w)} mm</text>
-              <text x={sel.w / 2 + px(26)} y={px(5)}>{num(sel.h)} mm</text>
+            <g class="dims" font-size={u(14)} aria-hidden="true">
+              <text x="0" y={sel.h / 2 + u(38)} text-anchor="middle">{num(sel.w)} mm</text>
+              <text x={sel.w / 2 + u(26)} y={u(5)}>{num(sel.h)} mm</text>
             </g>
           </g>
         )}
