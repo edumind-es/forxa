@@ -12,6 +12,7 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
 - **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
 - **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado).
 - **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas.
+- **Ver mejor** (baja visión): más contraste y líneas más gruesas, y letra, botones y números más grandes. Arranca solo con más contraste si el dispositivo lo pide; la elección va en la dirección de la página (`#ver=contraste+grande`), no en el dispositivo.
 - **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
 
 ## Desarrollo

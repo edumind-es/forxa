@@ -7,10 +7,15 @@
   --shadow: 0 4px 20px rgba(15, 23, 42, 0.08); --shadow-lift: 0 12px 32px rgba(15, 23, 42, 0.14);
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Space Grotesk', system-ui, sans-serif;
+  /* Tablero y materiales (los cambia «Más contraste») */
+  --board: #ffffff; --board-edge: #64748b; --grid-1: #e2e8f0; --grid-10: #cbd5e1;
+  --hatch-bg: #f1f4f8; --hatch-line: #64748b; --cut: #dc2626; --wood: #e7c796; --burn: #6b4423;
+  /* Anchos de las columnas (los cambia «Más grande») */
+  --col-palette: 104px; --col-side: 340px;
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }
-body { font-family: var(--font-body); font-size: 17px; color: var(--ink); background: var(--paper); -webkit-tap-highlight-color: transparent; }
+body { font-family: var(--font-body); font-size: 1.0625rem; color: var(--ink); background: var(--paper); -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; opacity: 0.4; }
@@ -19,7 +24,7 @@ h1, h2, h3, p { margin: 0; }
 .icon { width: 1.5em; height: 1.5em; flex: none; }
 .loading { display: grid; place-items: center; height: 100%; font-family: var(--font-display); font-size: 2rem; }
 
-.app { height: 100%; display: grid; grid-template: 'top top top' auto 'palette stage side' minmax(0, 1fr) / 104px minmax(0, 1fr) 340px; }
+.app { height: 100%; display: grid; grid-template: 'top top top' auto 'palette stage side' minmax(0, 1fr) / var(--col-palette) minmax(0, 1fr) var(--col-side); }
 
 /* Barra superior */
 .top { grid-area: top; display: flex; align-items: center; gap: 12px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -71,8 +76,17 @@ h1, h2, h3, p { margin: 0; }
 .shape-hit { cursor: grab; }
 .ruler text { fill: var(--ink-3); font-family: var(--font-body); font-weight: 500; }
 .shape { cursor: grab; stroke: var(--ink); stroke-linejoin: round; fill-opacity: 0.8; }
-.shape.cut { fill: #e7c796; stroke: #dc2626; }
-.shape.engrave { fill: #6b4423; }
+.shape.cut { fill: var(--wood); stroke: var(--cut); }
+.shape.engrave { fill: var(--burn); }
+.board { fill: var(--board); }
+.board-edge { stroke: var(--board-edge); }
+.grid-1 { stroke: var(--grid-1); }
+.grid-10 { stroke: var(--grid-10); }
+.hatch-bg { fill: var(--hatch-bg); }
+.hatch-line { stroke: var(--hatch-line); }
+.wood { fill: var(--wood); }
+.burn { fill: var(--burn); }
+.cut-line { stroke: var(--cut); }
 .shape.hole { stroke: var(--ink-2); fill-opacity: 0.9; }
 /* Hundido: mismo color que la pieza, más oscuro y con el borde fino, como una huella */
 .shape.sunk { fill-opacity: 0.45; stroke: var(--ink-2); filter: brightness(0.6); }
@@ -117,8 +131,8 @@ h1, h2, h3, p { margin: 0; }
 .preview-size { font-weight: 700; font-size: 0.95rem; color: var(--ink-2); }
 .legend { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--ink-2); }
 .key { display: inline-block; width: 22px; height: 12px; border-radius: 3px; margin-left: 6px; }
-.key.cut { border: 2px solid #ef4444; background: #e7c796; margin-left: 0; }
-.key.engrave { background: #6b4423; }
+.key.cut { border: 2px solid var(--cut); background: var(--wood); margin-left: 0; }
+.key.engrave { background: var(--burn); }
 .swatches { display: flex; gap: 4px; flex-wrap: wrap; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--ink-3); }
 .swatch.on { box-shadow: 0 0 0 3px var(--ink); }
@@ -162,6 +176,16 @@ h1, h2, h3, p { margin: 0; }
 .ch-list h3 { font-family: var(--font-display); font-size: 1.15rem; }
 .ch-list p { font-size: 0.9rem; color: var(--ink-2); }
 
+/* Ver mejor: dos interruptores grandes */
+.switch { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--card); text-align: left; }
+.switch .icon { width: 2em; height: 2em; }
+.switch-text { display: grid; gap: 2px; flex: 1; }
+.switch-text b { font-size: 1.1rem; }
+.switch-text small { font-size: 0.9rem; color: var(--ink-2); line-height: 1.3; }
+.switch-state { min-width: 3.4em; padding: 6px 12px; border: 2px solid var(--ink-3); border-radius: var(--radius-pill); font-weight: 700; text-align: center; }
+.switch[aria-checked='true'] { border-color: var(--ink); }
+.switch[aria-checked='true'] .switch-state { background: var(--ink); border-color: var(--ink); color: #fff; }
+
 /* Reto en curso */
 .challenge { position: absolute; left: 12px; top: 12px; width: min(380px, calc(100% - 24px)); padding: 12px 14px; display: grid; gap: 8px; background: var(--card); border-radius: var(--radius); border-top: 6px solid var(--m-emocional); box-shadow: var(--shadow-lift); }
 .challenge.finished { border-top-color: var(--m-fisico); }
@@ -183,7 +207,8 @@ h1, h2, h3, p { margin: 0; }
 
 /* Pantallas estrechas o en vertical: el panel pasa abajo y las figuras arriba en fila */
 @media (max-width: 1000px) {
-  .app { grid-template: 'top' auto 'palette' auto 'stage' minmax(280px, 1fr) 'side' auto / minmax(0, 1fr); }
+  /* 'palette' max-content: en pantallas bajas (o con el zoom del navegador al 200 %) la fila de figuras no se aplasta; la página se desplaza */
+  .app { grid-template: 'top' auto 'palette' max-content 'stage' minmax(280px, 1fr) 'side' auto / minmax(0, 1fr); }
   .palette-sep { width: 1px; height: auto; margin: 0 2px; }
   .palette { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px; }
   .shape-btn { flex: 1 1 0; min-width: 70px; padding: 6px 2px; }
@@ -195,4 +220,37 @@ h1, h2, h3, p { margin: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .shape-btn, .btn, .segmented button { transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s; }
+}
+
+/* «Más contraste»: letras y bordes más oscuros. El grosor de las líneas del tablero se calcula en Editor.tsx. */
+:root[data-ver~='contraste'] {
+  --paper: #ffffff; --paper-2: #e8edf3;
+  --ink-2: #0f172a; --ink-3: #1e293b; --line: #475569;
+  --accent: #1e3a8a; --ok: #065f46; --warn: #78350f; --stop: #991b1b;
+  --board-edge: #0f172a; --grid-1: #cbd5e1; --grid-10: #64748b; --hatch-line: #0f172a; --cut: #b91c1c;
+}
+:root[data-ver~='contraste'] :focus-visible { outline-width: 4px; }
+:root[data-ver~='contraste'] .shape-btn:not(.on) .icon { color: var(--ink); }
+:root[data-ver~='contraste'] .segmented { box-shadow: inset 0 0 0 2px var(--line); }
+:root[data-ver~='contraste'] .check { border: 2px solid currentColor; }
+:root[data-ver~='contraste'] .dialog { border: 3px solid var(--ink); }
+:root[data-ver~='contraste'] .ruler rect { fill: #ffffff; }
+:root[data-ver~='contraste'] .stamp svg { fill: var(--ink); }
+
+/* «Más grande»: todo lo que va en rem crece un 25 %. Los números y tiradores del tablero, en Editor.tsx. */
+:root[data-ver~='grande'] { font-size: 125%; --col-palette: 128px; --col-side: 372px; }
+:root[data-ver~='grande'] .shape-btn .icon { width: 36px; height: 36px; }
+/* Los seis botones de alinear siguen en dos filas de tres: el dibujo pasa encima del texto */
+:root[data-ver~='grande'] .align-grid .btn { flex-direction: column; gap: 2px; padding: 6px 4px; }
+/* En vertical las figuras van en una fila: se aprieta el hueco para que «Rectángulo» entre entero */
+@media (max-width: 1000px) {
+  :root[data-ver~='grande'] .palette { gap: 4px; padding: 8px 6px; }
+  :root[data-ver~='grande'] .shape-btn { font-size: 0.68rem; padding: 6px 1px; }
+  :root[data-ver~='grande'] .shape-btn .icon { width: 32px; height: 32px; }
+}
+
+/* Colores forzados (alto contraste de Windows): el fondo ya no distingue lo activado, así que se marca con un borde. */
+@media (forced-colors: active) {
+  .segmented button.on, .shape-btn.on, .pick .btn.on, .swatch.on, .switch[aria-checked='true'] .switch-state { outline: 3px solid Highlight; outline-offset: -3px; }
+  .swatch, .key { forced-color-adjust: none; }
 }

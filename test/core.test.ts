@@ -244,6 +244,7 @@ describe('encajes: piezas que se quedan de pie', () => {
 
 import { simplifyClosed } from '../src/core/shapes';
 import { dictionaries } from '../src/i18n';
+import { parseSight, sightHash } from '../src/a11y';
 
 describe('fluidez: contornos ligeros', () => {
   it('un texto usa pocos puntos por letra sin perder su forma', () => {
@@ -490,5 +491,28 @@ describe('precisión: lo fabricado mide lo diseñado', () => {
     const tri = makePathShape([[[0, 0], [333.333, 0], [100.123456, 777.777]]])!;
     const c = worldContours(tri)[0];
     for (const [i, p] of [[0, 0], [333.333, 0], [100.123456, 777.777]].entries()) expect(Math.hypot(c[i][0] - p[0], c[i][1] - p[1])).toBeLessThan(1e-4);
+  });
+});
+
+describe('ver mejor (baja visión)', () => {
+  it('sin nada en la dirección manda lo que pida el dispositivo', () => {
+    expect(parseSight('', false)).toEqual({ contrast: false, big: false });
+    expect(parseSight('', true)).toEqual({ contrast: true, big: false });
+    expect(parseSight('#otra-cosa', true)).toEqual({ contrast: true, big: false });
+  });
+  it('lo que diga la dirección manda sobre el dispositivo', () => {
+    expect(parseSight('#ver=contraste+grande', false)).toEqual({ contrast: true, big: true });
+    expect(parseSight('#ver=grande', true)).toEqual({ contrast: false, big: true });
+    expect(parseSight('#ver=normal', true)).toEqual({ contrast: false, big: false });
+    expect(parseSight('#ver=Contraste,GRANDE', false)).toEqual({ contrast: true, big: true });
+  });
+  it('la dirección solo lleva la elección cuando hace falta, y leerla devuelve lo mismo', () => {
+    expect(sightHash({ contrast: false, big: false }, false)).toBe('');
+    expect(sightHash({ contrast: true, big: false }, true)).toBe('');
+    expect(sightHash({ contrast: false, big: false }, true)).toBe('#ver=normal');
+    for (const system of [false, true])
+      for (const contrast of [false, true])
+        for (const big of [false, true])
+          expect(parseSight(sightHash({ contrast, big }, system), system)).toEqual({ contrast, big });
   });
 });

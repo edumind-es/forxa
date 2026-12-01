@@ -4,6 +4,7 @@ import { challenges, progress } from '../challenges';
 import { laserSvg, solidStl } from '../core/exporters';
 import { pathData } from '../core/shapes';
 import { stampContours, stamps } from '../stamps';
+import { big, contrast } from '../a11y';
 import { num, t } from '../i18n';
 import { addCalibration, addPath, built, canExport, checkpoint, doc, exportCount, patchDoc } from '../state';
 import { REPO_URL } from './Footer';
@@ -80,6 +81,25 @@ export function ExportDialog(p: { name: string; setName: (n: string) => void; on
           <p class="hint" aria-live="polite">{done ? t('export.done') + ' ' : ''}{t(mode === 'print' ? 'export.nextPrint' : 'export.nextLaser')}</p>
         </>
       )}
+    </Dialog>
+  );
+}
+
+/** «Ver mejor»: ajustes para quien ve poco. Se aplican al momento y quedan apuntados en la dirección de la página. */
+export function ViewDialog(p: { onClose: () => void }) {
+  const row = (icon: string, key: string, on: boolean, flip: () => void) => (
+    <button type="button" class="switch" role="switch" aria-checked={on} onClick={flip}>
+      <Icon name={icon} />
+      <span class="switch-text"><b>{t(`view.${key}`)}</b>{' '}<small>{t(`view.${key}Info`)}</small></span>
+      <span class="switch-state" aria-hidden="true">{t(on ? 'view.on' : 'view.off')}</span>
+    </button>
+  );
+  return (
+    <Dialog title={t('view.title')} onClose={p.onClose}>
+      <p class="hint">{t('view.info')}</p>
+      {row('contrast', 'contrast', contrast.value, () => (contrast.value = !contrast.value))}
+      {row('bigger', 'big', big.value, () => (big.value = !big.value))}
+      <p class="hint">{t('view.keep')}</p>
     </Dialog>
   );
 }

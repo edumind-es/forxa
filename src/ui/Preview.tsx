@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { pathData } from '../core/shapes';
+import { contrast } from '../a11y';
 import { num, t } from '../i18n';
 import { built, doc, stale } from '../state';
 import { Icon } from './Icons';
@@ -32,9 +33,9 @@ function Laser2D() {
       <div class="preview-laser">
         {r && b && (
           <svg viewBox={`${b.x0 - pad} ${b.y0 - pad} ${b.x1 - b.x0 + pad * 2} ${b.y1 - b.y0 + pad * 2}`} aria-hidden="true">
-            <path d={pathData(r.cut)} fill="#e7c796" fill-rule="evenodd" stroke="none" />
-            <path d={pathData(r.engrave)} fill="#6b4423" fill-rule="evenodd" opacity="0.85" />
-            <path d={pathData(r.cut)} fill="none" stroke="#ef4444" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+            <path class="wood" d={pathData(r.cut)} fill-rule="evenodd" stroke="none" />
+            <path class="burn" d={pathData(r.engrave)} fill-rule="evenodd" opacity="0.85" />
+            <path class="cut-line" d={pathData(r.cut)} fill="none" stroke-width={contrast.value ? 3 : 1.5} vector-effect="non-scaling-stroke" />
           </svg>
         )}
       </div>
