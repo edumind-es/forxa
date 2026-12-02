@@ -1,6 +1,6 @@
 import type { LaserResult, SolidResult } from './engine';
 import { pathData } from './shapes';
-import { FONTS } from './types';
+import { FONTS, TOPS } from './types';
 import type { Doc, Pt } from './types';
 
 export const CUT_COLOR = '#ff0000';
@@ -106,6 +106,8 @@ export function parseProject(text: string): Doc | null {
         rot: num(s.rot, 0, -360, 360),
         hole: s.hole === true,
         height: num(s.height, 3, 0.2, 500),
+        // «Plana» no se apunta: es la de las piezas que no dicen nada.
+        top: TOPS.includes(s.top) && s.top !== TOPS[0] ? s.top : undefined,
         laser: s.laser === 'engrave' ? 'engrave' : 'cut',
         text: typeof s.text === 'string' ? s.text.slice(0, 60) : undefined,
         // La redonda no se apunta: es la de los textos que no dicen nada.

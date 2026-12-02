@@ -35,8 +35,8 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
 (teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión),
 `scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba), `scripts/smoke-varias.mjs`
 (elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas) `scripts/smoke-vista.mjs` («Ver mejor»:
-contraste medido, tamaño, tablets, zoom del navegador al 200 %) y `scripts/smoke-letras.mjs` (tipo de letra de un texto,
-deshacer, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
+contraste medido, tamaño, tablets, zoom del navegador al 200 %), `scripts/smoke-letras.mjs` (tipo de letra de un texto,
+deshacer, guardar y abrir) y `scripts/smoke-formas3d.mjs` (pieza en punta y redonda: volumen, STL, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
@@ -68,7 +68,9 @@ deshacer, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
 Modelo mental: cada figura es **pieza**, **agujero** o (solo en 3D) **hundido** (`sunk`: rebaja la pieza desde arriba;
 en láser es una figura grabada). `flip` es el espejo. La pieza de prueba de holgura sale de `calibrationShapes`.
 Cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` y los agujeros
-lo atraviesan todo. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
+lo atraviesan todo. Una pieza puede terminar por arriba plana, en punta o redonda (`top`, lista `TOPS`): la silueta
+encoge hacia el centro de la figura (`taperedSolid` en `engine.ts`); círculo + punta = cono, círculo + redonda con
+altura igual al radio = media esfera. Las piezas con encaje van siempre planas y en láser `top` no cambia nada. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
 invierte al construir el sólido.
 
 ## Precisión (lo fabricado debe medir lo diseñado)
@@ -104,6 +106,8 @@ como `application/wasm`.
   en el build, regenerar `public/licencias.txt` con `node scripts/licencias.mjs` y actualizar `NOTICE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
+- «Hundido» sobre una pieza en punta o redonda no está afinado: la profundidad se cuenta desde la altura total
+  de la pieza, no desde la superficie inclinada.
 - Ideas siguientes: una letra de plantilla (stencil) para recortar textos sin que se caigan los huecos de las letras
   (necesita una fuente nueva: pedir permiso), dos pestañas en piezas anchas, girar y cambiar de tamaño varias figuras a la vez, elegir
   arrastrando un marco, repartir figuras a la misma distancia, más retos

@@ -6,6 +6,9 @@ export type Mode = 'laser' | 'print';
 /** Tipos de letra de los textos. El primero es el de siempre: un texto sin `font` usa ese. */
 export const FONTS = ['round', 'story', 'plain'] as const;
 export type FontId = (typeof FONTS)[number];
+/** Cómo termina por arriba una pieza al imprimirla en 3D: plana, en punta (cono, pirámide) o redonda (cúpula). */
+export const TOPS = ['flat', 'point', 'round'] as const;
+export type Top = (typeof TOPS)[number];
 
 /** Encaje de una figura (ver core/joints.ts). */
 export interface Joint {
@@ -35,6 +38,8 @@ export interface Shape {
   hole: boolean;
   /** Altura al imprimir en 3D (mm) */
   height: number;
+  /** Cómo termina por arriba al imprimir en 3D; si falta, plana. En láser no cambia nada. */
+  top?: Top;
   /** Qué hace el láser con esta figura */
   laser: 'cut' | 'engrave';
   text?: string;

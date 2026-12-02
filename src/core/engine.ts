@@ -1,7 +1,7 @@
 import Module from 'manifold-3d';
 import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
 import { inside, jointEnv, worldJointParts, type JointEnv } from './joints';
-import { worldContours } from './shapes';
+import { circleSegments, worldContours } from './shapes';
 import type { Doc, Pt, Shape } from './types';
 
 let wasm: ManifoldToplevel | null = null;
@@ -224,7 +224,46 @@ export function buildLaser(doc: Doc): LaserResult {
   }
 }
 
-/** Calcula la pieza 3D: cada figura sólida sube hasta su altura y los agujeros lo atraviesan todo. */
+/** La pieza estrecha hacia arriba (en punta o redonda) en vez de subir recta. Las de encaje van siempre planas. */
+const tapered = (s: Shape) => !s.joint && (s.top === 'point' || s.top === 'round');
+/** Tope de capas de una cúpula, para que una pieza enorme no deje la tablet parada (como el tope de `circleSegments`). */
+const MAX_DOME_LAYERS = 64;
+
+/**
+ * Pieza que estrecha hacia arriba. La silueta `cs` (ya con el eje Y invertido) se encoge hacia el centro de la
+ * figura según sube: en línea recta hasta un punto («en punta»: cono, pirámide) o siguiendo un cuarto de
+ * elipse («redonda»: cúpula; un círculo con altura igual a su radio da media esfera exacta).
+ */
+function taperedSolid(sc: Scope, s: Shape, cs: CrossSection): Manifold {
+  const cx = s.x, cy = -s.y;
+  const h = s.height;
+  // manifold encoge hacia el origen: se lleva el centro de la figura allí y luego se devuelve a su sitio.
+  const local = sc.keep(cs.translate(-cx, -cy));
+  let solid: Manifold;
+  if (s.top === 'round') {
+    // Capas: las que pide CURVE_TOL para un cuarto de vuelta del radio mayor del perfil (nunca un número fijo).
+    const n = Math.min(MAX_DOME_LAYERS, Math.max(4, Math.ceil(circleSegments(Math.max(Math.hypot(s.w, s.h) / 2, h)) / 4)));
+    // Se parte de un cono con `n` capas y se abomba: cada anillo pasa de la recta al cuarto de elipse.
+    const cone = sc.keep(local.extrude(h, n - 1, 0, 0));
+    solid = sc.keep(
+      cone.warp((v) => {
+        const t = Math.min(1, Math.max(0, v[2] / h));
+        if (t >= 1) return; // la punta ya está en su sitio
+        const a = (t * Math.PI) / 2;
+        const k = Math.cos(a) / (1 - t);
+        v[0] *= k;
+        v[1] *= k;
+        v[2] = h * Math.sin(a);
+      }),
+    );
+  } else solid = sc.keep(local.extrude(h, 0, 0, 0));
+  return sc.keep(solid.translate(cx, cy, 0));
+}
+
+/**
+ * Calcula la pieza 3D: cada figura sólida sube hasta su altura (recta, en punta o redonda) y los agujeros
+ * lo atraviesan todo.
+ */
 export function buildSolid(doc: Doc): SolidResult | null {
   const { Manifold } = engine();
   const sc = new Scope();
@@ -238,7 +277,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
     const shrink = (cs: CrossSection | null) => (cs && g ? sc.keep(cs.offset(-g, 'Miter', 4)) : cs);
     const widen = (cs: CrossSection | null) => (cs && g ? sc.keep(cs.offset(g, 'Miter', 4)) : cs);
     const byHeight = new Map<number, Shape[]>();
-    for (const s of solids) byHeight.set(s.height, [...(byHeight.get(s.height) ?? []), s]);
+    for (const s of solids) if (!tapered(s)) byHeight.set(s.height, [...(byHeight.get(s.height) ?? []), s]);
     const parts: Manifold[] = [];
     let maxH = 0, minH = Infinity;
     for (const [h, group] of byHeight) {
@@ -247,6 +286,14 @@ export function buildSolid(doc: Doc): SolidResult | null {
       parts.push(sc.keep(cs.extrude(h)));
       maxH = Math.max(maxH, h);
       minH = Math.min(minH, h);
+    }
+    // Las que estrechan hacia arriba se construyen una a una: cada una encoge hacia su propio centro.
+    for (const s of solids.filter(tapered)) {
+      const cs = shrink(unionOf(sc, [s], true, env));
+      if (!cs || cs.isEmpty()) continue;
+      parts.push(taperedSolid(sc, s, cs));
+      maxH = Math.max(maxH, s.height);
+      minH = Math.min(minH, s.height);
     }
     if (!parts.length) return null;
     let solid = parts.length === 1 ? parts[0] : sc.keep(Manifold.union(parts));
@@ -295,7 +342,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       volume: solid.volume() / 1000,
       thin: thinArea(sc, footprint, MIN_WALL_PRINT),
       minHeight: minH,
-      hidden: hiddenCount(sc, solids, (o, s) => o.height >= s.height, env),
+      hidden: hiddenCount(sc, solids, (o, s) => !tapered(o) && o.height >= s.height, env),
     };
   } finally {
     sc.free();
