@@ -600,3 +600,92 @@ describe('tipos de letra', () => {
     expect(back[0].w).toBeCloseTo(doc.shapes[0].w, 6);
   });
 });
+
+describe('formas 3D: piezas que estrechan hacia arriba', () => {
+  const one = (shape: Partial<Doc['shapes'][number]> & { kind: Parameters<typeof makeShape>[0] }, extra: Partial<Doc> = {}) => {
+    const doc = { ...emptyDoc('print'), ...extra };
+    doc.shapes = [{ ...makeShape(shape.kind, 100, 100), ...shape }];
+    return doc;
+  };
+  it('un círculo en punta es un cono con la medida y el volumen que tocan', () => {
+    const r = buildSolid(one({ kind: 'ellipse', w: 20, h: 20, height: 30, top: 'point' }))!;
+    expect(r.size[0]).toBeCloseTo(20, 2);
+    expect(r.size[2]).toBeCloseTo(30, 5);
+    const cone = (Math.PI * 10 ** 2 * 30) / 3 / 1000;
+    expect(r.volume).toBeLessThan(cone);
+    expect(r.volume).toBeGreaterThan(cone * 0.998);
+    expect(r.pieces).toBe(1);
+  });
+  it('un cuadrado en punta es una pirámide exacta', () => {
+    const r = buildSolid(one({ kind: 'rect', w: 20, h: 20, radius: 0, height: 15, top: 'point' }))!;
+    expect(r.volume).toBeCloseTo((20 * 20 * 15) / 3 / 1000, 6);
+  });
+  it('un círculo redondo con la altura de su radio es media esfera: todos sus puntos están en la esfera', () => {
+    const r = buildSolid(one({ kind: 'ellipse', w: 20, h: 20, height: 10, top: 'round' }))!;
+    expect(r.size.map((v) => +v.toFixed(2))).toEqual([20, 20, 10]);
+    let worst = 0;
+    for (let i = 0; i < r.positions.length; i += 3)
+      worst = Math.max(worst, Math.abs(Math.hypot(r.positions[i] - 10, r.positions[i + 1] - 10, r.positions[i + 2]) - 10));
+    expect(worst).toBeLessThan(0.001);
+    const half = ((2 / 3) * Math.PI * 10 ** 3) / 1000;
+    expect(r.volume).toBeLessThan(half);
+    expect(r.volume).toBeGreaterThan(half * 0.997);
+  });
+  it('la cúpula se queda entre la punta y la pieza plana, y «plana» es lo de siempre', () => {
+    const vol = (top?: 'flat' | 'point' | 'round') => buildSolid(one({ kind: 'star', w: 36, h: 36, height: 12, top }))!.volume;
+    expect(vol('flat')).toBe(vol());
+    expect(vol('point')).toBeLessThan(vol('round'));
+    expect(vol('round')).toBeLessThan(vol());
+    expect(vol('point')).toBeCloseTo(vol() / 3, 6);
+    // Una pieza con encaje va siempre plana, aunque tuviera apuntada otra forma.
+    const jointed = (top?: 'point') => buildSolid(one({ kind: 'rect', w: 30, h: 30, top, joint: { type: 'tab', w: 8, x: 0, d: 5 } }))!.volume;
+    expect(jointed('point')).toBe(jointed());
+  });
+  it('la punta queda sobre el centro de su figura, esté donde esté', () => {
+    const doc = emptyDoc('print');
+    doc.shapes = [
+      { ...makeShape('rect', 50, 50), w: 20, h: 20, height: 2 },
+      { ...makeShape('ellipse', 100, 80), w: 20, h: 20, height: 30, top: 'point' },
+    ];
+    const r = buildSolid(doc)!;
+    let top = 0;
+    for (let i = 0; i < r.positions.length; i += 3) if (r.positions[i + 2] > r.positions[top + 2]) top = i;
+    // La pieza se entrega apoyada en la esquina: el cono va de x = 50 a 70 y, con el eje Y invertido, de y = 0 a 20.
+    expect([...r.positions.slice(top, top + 3)].map((v) => +v.toFixed(3))).toEqual([60, 10, 30]);
+    expect(r.pieces).toBe(2);
+  });
+  it('se une a una base, los agujeros la atraviesan y la corrección de la impresora la encoge', () => {
+    const doc = emptyDoc('print');
+    doc.shapes = [
+      { ...makeShape('rect', 100, 100), w: 40, h: 40, height: 3 },
+      { ...makeShape('ellipse', 100, 100), w: 20, h: 20, height: 25, top: 'round' },
+    ];
+    const solid = buildSolid(doc)!;
+    expect(solid.pieces).toBe(1);
+    expect(solid.size[2]).toBeCloseTo(25, 5);
+    expect(checkSolid(doc, solid)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+    const drilled = buildSolid({ ...doc, shapes: [...doc.shapes, { ...makeShape('ellipse', 100, 100), w: 6, h: 6, hole: true }] })!;
+    expect(drilled.volume).toBeLessThan(solid.volume);
+    expect(drilled.size[2]).toBeLessThan(25); // el agujero se lleva la punta de la cúpula
+    const grown = buildSolid(one({ kind: 'ellipse', w: 20, h: 20, height: 30, top: 'point' }, { grow: 0.2 }))!;
+    expect(grown.size[0]).toBeCloseTo(19.8, 2);
+    expect(grown.nominal[0]).toBeCloseTo(20, 2);
+  });
+  it('un texto redondo se construye, con cualquier tipo de letra, y gasta menos que plano', () => {
+    for (const f of FONTS) {
+      const word = (top?: 'round') => one({ kind: 'text', text: 'Hola', h: 20, height: 6, font: f, top });
+      const flat = buildSolid(word())!, round = buildSolid(word('round'))!;
+      expect(round.volume).toBeGreaterThan(0);
+      expect(round.volume).toBeLessThan(flat.volume);
+      expect(solidStl(round).byteLength).toBe(84 + (round.indices.length / 3) * 50);
+    }
+  });
+  it('en láser no cambia nada, y el proyecto guarda cómo termina cada pieza', () => {
+    const doc = one({ kind: 'star', w: 36, h: 36, top: 'point' });
+    const laser = (d: Doc) => laserSvg(buildLaser({ ...d, mode: 'laser' }));
+    expect(laser(doc)).toBe(laser(one({ kind: 'star', w: 36, h: 36 })));
+    const raw = JSON.parse(projectJson(doc));
+    raw.shapes.push({ ...raw.shapes[0], top: 'flat' }, { ...raw.shapes[0], top: 'torre' }, { ...raw.shapes[0], top: 'round' });
+    expect(parseProject(JSON.stringify(raw))!.shapes.map((s) => s.top)).toEqual(['point', undefined, undefined, 'round']);
+  });
+});

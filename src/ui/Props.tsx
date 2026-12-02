@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Align } from '../core/arrange';
 import { fitText, localContours, makeShape, pathData } from '../core/shapes';
-import { FONTS } from '../core/types';
+import { FONTS, TOPS } from '../core/types';
 import type { FontId, Shape } from '../core/types';
 import { num, t } from '../i18n';
 import { alignSelected, centerSelected, checkpoint, doc, duplicateSelected, flipSelected, footSelected, multi, orderSelected, patchDoc, patchShape, removeSelected, selected, selectedShapes, tabSelected, unjointSelected } from '../state';
@@ -193,6 +193,16 @@ export function Props() {
         )}
         {!s.hole && !s.sunk && mode === 'print' && (
           <Stepper label={t('props.tall')} value={s.height} min={0.2} max={doc.value.printer.h} unit="mm" onChange={(height) => set({ height })} />
+        )}
+        {/* Formas 3D: la pieza sube recta, en punta (cono, pirámide) o redonda (cúpula). Las de encaje van siempre planas. */}
+        {!s.hole && !s.sunk && !s.joint && mode === 'print' && (
+          <Choice
+            class="tops"
+            label={t('props.top')}
+            value={s.top ?? TOPS[0]}
+            options={TOPS.map((v) => [v, <><Icon name={'top' + v[0].toUpperCase() + v.slice(1)} /><span>{t('top3d.' + v)}</span></>])}
+            onChange={(v) => set({ top: v === TOPS[0] ? undefined : v })}
+          />
         )}
         {!s.hole && !s.joint && mode === 'laser' && (
           <Choice

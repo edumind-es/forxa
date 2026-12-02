@@ -50,6 +50,10 @@ const paths: Record<string, JSX.Element> = {
   contrast: <><circle cx="32" cy="32" r="22" /><path d="M32 10a22 22 0 0 1 0 44Z" fill="currentColor" /></>,
   bigger: <path d="M6 50l8-22 8 22M9 42h10M28 50l13-36 13 36M32.5 38h17" />,
   alignBottom: <path d="M8 54h48M16 46V16h12v30ZM36 46V28h12v18Z" />,
+  // Perfil de la pieza vista de lado: plana, en punta y redonda.
+  topFlat: <path d="M6 54h52M14 54V22h36v32" />,
+  topPoint: <path d="M6 54h52M14 54 32 14l18 40" />,
+  topRound: <path d="M6 54h52M14 54a18 34 0 0 1 36 0" />,
 };
 
 export function Icon({ name, label }: { name: string; label?: string }) {

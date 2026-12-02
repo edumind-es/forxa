@@ -9,6 +9,7 @@ Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
   servidor de aplicación, cuentas, analítica ni peticiones a terceros (fuentes y librerías van incluidas).
 - **Crea y edita**: figuras básicas, texto con tres tipos de letra (redonda, de cuento y recta), biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
 - **Varias figuras a la vez**: botón «Elegir varias» (o Mayús + clic, o Ctrl+A) para moverlas, alinearlas, duplicarlas o borrarlas juntas.
+- **Formas 3D**: cada pieza termina por arriba plana, en punta o redonda. Con un círculo salen un cono o media esfera; con un cuadrado, una pirámide. Se imprimen sin soportes.
 - **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
 - **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado; se corta de dentro afuera,
   los agujeros antes que el borde de su pieza).
