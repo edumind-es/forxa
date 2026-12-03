@@ -23,7 +23,7 @@ const snap = (v: number, step = 0.5) => Math.round(v / step) * step;
 /** Cómo se anuncia una figura a quien usa lector de pantalla o teclado. */
 function shapeLabel(s: Shape): string {
   const kind = s.joint?.type === 'socket' ? t('kind.socket') : s.joint?.type === 'notch' ? t('kind.foot') : t('kind.' + s.kind);
-  const name = s.kind === 'text' && s.text ? `${kind} «${s.text}»` : kind;
+  const name = (s.kind === 'text' || s.kind === 'braille') && s.text ? `${kind} «${s.text}»` : kind;
   return t(s.hole ? 'canvas.shapeHole' : 'canvas.shape', { kind: name, w: num(s.w), h: num(s.h) });
 }
 
@@ -274,6 +274,8 @@ export function Editor() {
               }}
               onPointerDown={(e) => pick(e, s)}
             >
+              {/* Los puntos del braille son muy pequeños para el dedo: toda su caja sirve para tocarlo y moverlo. */}
+              {s.kind === 'braille' && <rect class="braille-box" x={-s.w / 2} y={-s.h / 2} width={s.w} height={s.h} rx={px(3)} stroke-width={line(1)} />}
               {joint.add.length > 0 && <path class={cls + ' joint'} d={pathData(joint.add)} fill={fill} />}
               <path class={cls} d={pathData(localContours(s))} fill={fill} fill-rule="nonzero" />
               {joint.sub.length > 0 && <path class="shape hole joint" d={pathData(joint.sub)} fill="url(#hatch)" />}
@@ -330,7 +332,8 @@ export function Editor() {
               <circle cx="0" cy={-sel.h / 2 - px(40)} r={px(22)} fill="transparent" stroke="none" />
               <circle cx="0" cy={-sel.h / 2 - px(40)} r={u(9)} stroke-width={line(2)} />
             </g>
-            {sel.joint?.type !== 'socket' && ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sy]) => (
+            {/* El braille tiene tamaño fijo: se gira y se mueve, pero no se estira. */}
+            {sel.joint?.type !== 'socket' && sel.kind !== 'braille' && ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sy]) => (
               <g
                 class="handle"
                 onPointerDown={(e) => begin(e, { type: 'resize', id: sel.id, orig: sel, sx, sy, moved: false })}
@@ -339,6 +342,7 @@ export function Editor() {
                 <rect x={sx * (sel.w / 2 + px(10)) - u(9)} y={sy * (sel.h / 2 + px(10)) - u(9)} width={u(18)} height={u(18)} rx={px(5)} stroke-width={line(2)} />
               </g>
             ))}
+            {sel.kind === 'braille' && <rect class="shape-hit" x={-sel.w / 2} y={-sel.h / 2} width={sel.w} height={sel.h} fill="transparent" onPointerDown={(e) => pick(e, sel)} />}
             <path
               class="shape-hit"
               d={pathData(localContours(sel))}

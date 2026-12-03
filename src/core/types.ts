@@ -1,5 +1,5 @@
 export type Pt = [number, number];
-export type Kind = 'rect' | 'ellipse' | 'polygon' | 'star' | 'heart' | 'text' | 'path';
+export type Kind = 'rect' | 'ellipse' | 'polygon' | 'star' | 'heart' | 'text' | 'braille' | 'path';
 /** Figuras que se crean directamente desde la paleta */
 export type BasicKind = Exclude<Kind, 'path'>;
 export type Mode = 'laser' | 'print';

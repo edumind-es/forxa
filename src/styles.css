@@ -65,7 +65,7 @@ h1, h2, h3, p { margin: 0; }
 .shape-btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
 .shape-btn.on .icon { color: #fff; }
 .palette-sep { flex: none; height: 1px; align-self: stretch; background: var(--line); margin: 2px 0; }
-.k-star { --c: var(--m-emocional); } .k-heart { --c: var(--m-social); } .k-text { --c: var(--ink-2); }
+.k-star { --c: var(--m-emocional); } .k-heart { --c: var(--m-social); } .k-text { --c: var(--ink-2); } .k-braille { --c: var(--accent); }
 
 /* Tablero */
 .stage { grid-area: stage; position: relative; min-height: 0; min-width: 0; }
@@ -155,6 +155,14 @@ h1, h2, h3, p { margin: 0; }
 .props .segmented { display: flex; }
 .segmented.fonts button, .segmented.tops button { flex-direction: column; gap: 2px; padding: 6px 4px; min-height: 60px; font-size: 0.85rem; }
 .font-sample { height: 22px; max-width: 100%; fill: currentColor; }
+.braille-strip { display: flex; flex-wrap: wrap; gap: 8px 4px; padding: 10px 8px; background: var(--paper-2); border-radius: var(--radius-sm); }
+.braille-cell { display: grid; justify-items: center; gap: 2px; min-width: 24px; }
+.braille-cell svg { width: 20px; height: 30px; }
+.braille-cell circle { fill: none; stroke: var(--line); stroke-width: 0.6; }
+.braille-cell circle.on { fill: var(--ink); stroke: var(--ink); }
+.braille-cell small { min-height: 1.1em; font-size: 0.72rem; font-weight: 700; color: var(--ink-2); }
+.braille-box { fill: transparent; stroke: var(--grid-10); }
+.warn-text { color: var(--warn); font-weight: 700; }
 .segmented.tops .icon { width: 26px; height: 26px; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .row-actions .btn { flex: 1; }
@@ -247,9 +255,17 @@ h1, h2, h3, p { margin: 0; }
 :root[data-ver~='grande'] .align-grid .btn { flex-direction: column; gap: 2px; padding: 6px 4px; }
 /* En vertical las figuras van en una fila: se aprieta el hueco para que «Rectángulo» entre entero */
 @media (max-width: 1000px) {
-  :root[data-ver~='grande'] .palette { gap: 4px; padding: 8px 6px; }
-  :root[data-ver~='grande'] .shape-btn { font-size: 0.68rem; padding: 6px 1px; }
+  /* Con «Más grande» los diez botones no caben en una fila: van en dos de cinco, con la letra a su tamaño. */
+  :root[data-ver~='grande'] .palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px 6px; }
+  :root[data-ver~='grande'] .palette-sep { display: none; }
+  :root[data-ver~='grande'] .shape-btn { min-width: 0; }
   :root[data-ver~='grande'] .shape-btn .icon { width: 32px; height: 32px; }
+}
+/* Tablet en vertical: tampoco caben los diez en una fila sin cortar «Rectángulo»; dos filas de cinco. */
+@media (max-width: 860px) {
+  .palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px 6px; }
+  .palette-sep { display: none; }
+  .shape-btn { min-width: 0; }
 }
 
 /* Colores forzados (alto contraste de Windows): el fondo ya no distingue lo activado, así que se marca con un borde. */

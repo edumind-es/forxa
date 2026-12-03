@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { Align } from '../core/arrange';
+import { toBraille } from '../core/braille';
 import { fitText, localContours, makeShape, pathData } from '../core/shapes';
 import { FONTS, TOPS } from '../core/types';
 import type { FontId, Shape } from '../core/types';
@@ -50,6 +51,32 @@ function FontSample(p: { font: FontId }) {
   );
 }
 
+/** «Chuleta»: cada celda braille del texto, con lo que significa debajo. Solo es una ayuda en pantalla. */
+function BrailleStrip(p: { text: string }) {
+  const { cells, unknown } = toBraille(p.text);
+  const name = (c: (typeof cells)[number]) => (c.mark ? t('braille.' + c.mark) : c.label === ' ' ? t('braille.space') : c.label);
+  return (
+    <div class="field">
+      <span class="field-label">{t('braille.reads')}</span>
+      {cells.length === 0 && <p class="hint">{t('braille.empty')}</p>}
+      {cells.length > 0 && (
+        <div class="braille-strip" role="img" aria-label={cells.map((c) => `${name(c)}: ${c.dots.length ? t('braille.dots') + ' ' + c.dots.join(' ') : '—'}`).join('; ')}>
+          {cells.map((c) => (
+            <span class="braille-cell">
+              <svg viewBox="0 0 10 15" aria-hidden="true">
+                {[1, 2, 3, 4, 5, 6].map((d) => <circle class={c.dots.includes(d) ? 'on' : ''} cx={d > 3 ? 7.2 : 2.8} cy={3 + ((d - 1) % 3) * 4.5} r="1.6" />)}
+              </svg>
+              <small>{c.mark ? t('braille.' + c.mark) : c.label}</small>
+            </span>
+          ))}
+        </div>
+      )}
+      {unknown.length > 0 && <p class="hint warn-text" role="status">{t('braille.unknown', { c: unknown.join(' ') })}</p>}
+      <p class="hint">{t('braille.fixed')}</p>
+    </div>
+  );
+}
+
 function Choice<T extends string>(p: { label: string; value: T; options: [T, ComponentChildren][]; onChange: (v: T) => void; class?: string }) {
   return (
     <div class="field">
@@ -82,7 +109,7 @@ function JointBox({ s }: { s: Shape }) {
     <Stepper label={t('joint.thickness')} value={doc.value.thickness} step={0.5} min={1} max={20} unit="mm" onChange={(v) => patchDoc({ thickness: v })} />
   );
   if (!j) {
-    if (s.hole || s.sunk || s.kind === 'text') return null;
+    if (s.hole || s.sunk || s.kind === 'text' || s.kind === 'braille') return null;
     return (
       <div class="joint-box">
         <h3>{t('joint.title')}</h3>
@@ -143,9 +170,10 @@ export function Props() {
     const socket = s.joint?.type === 'socket';
     const foot = s.joint?.type === 'notch';
     title = socket ? t('kind.socket') : foot ? t('kind.foot') : t('kind.' + s.kind);
+    const braille = s.kind === 'braille';
     body = (
       <>
-        {s.kind === 'text' && (
+        {(s.kind === 'text' || braille) && (
           <div class="field">
             <label for="f-text">{t('props.text')}</label>
             <input
@@ -159,6 +187,8 @@ export function Props() {
             />
           </div>
         )}
+        {braille && <BrailleStrip text={s.text ?? ''} />}
+        {braille && mode === 'print' && <p class="hint">{t('braille.onPiece')}</p>}
         {s.kind === 'text' && (
           <Choice
             class="fonts"
@@ -169,9 +199,9 @@ export function Props() {
           />
         )}
         {s.kind === 'text' && <Stepper label={t('props.size')} value={s.h} min={2} max={300} unit="mm" onChange={(h) => set({ h })} />}
-        {s.kind !== 'text' && !socket && <Stepper label={t('props.width')} value={s.w} min={1} max={1000} unit="mm" onChange={(w) => set({ w })} />}
+        {s.kind !== 'text' && !braille && !socket && <Stepper label={t('props.width')} value={s.w} min={1} max={1000} unit="mm" onChange={(w) => set({ w })} />}
         {/* El alto de un pie y el tamaño de una ranura dependen del encaje: no se cambian a mano. */}
-        {s.kind !== 'text' && !socket && !foot && <Stepper label={t('props.height')} value={s.h} min={1} max={1000} unit="mm" onChange={(h) => set({ h })} />}
+        {s.kind !== 'text' && !braille && !socket && !foot && <Stepper label={t('props.height')} value={s.h} min={1} max={1000} unit="mm" onChange={(h) => set({ h })} />}
         {s.kind === 'rect' && !socket && (
           <Stepper label={t('props.radius')} value={s.radius ?? 0} min={0} max={Math.floor(Math.min(s.w, s.h) / 2)} unit="mm" onChange={(radius) => set({ radius })} />
         )}
@@ -179,7 +209,7 @@ export function Props() {
           <Stepper label={t(s.kind === 'star' ? 'props.points' : 'props.sides')} value={s.sides ?? 5} min={3} max={12} onChange={(sides) => set({ sides })} />
         )}
         <Stepper label={t('props.rot')} value={s.rot} step={15} min={-360} max={360} unit="°" onChange={(rot) => set({ rot })} />
-        {!s.joint && (
+        {!s.joint && !braille && (
           <Choice
             label={t('props.role')}
             value={s.hole ? 'hole' : s.sunk && mode === 'print' ? 'sunk' : 'solid'}
@@ -191,11 +221,11 @@ export function Props() {
         {!s.hole && !!s.sunk && mode === 'print' && (
           <Stepper label={t('props.depth')} value={s.sunk} step={0.5} min={0.5} max={50} unit="mm" onChange={(sunk) => set({ sunk })} />
         )}
-        {!s.hole && !s.sunk && mode === 'print' && (
+        {!s.hole && !s.sunk && !braille && mode === 'print' && (
           <Stepper label={t('props.tall')} value={s.height} min={0.2} max={doc.value.printer.h} unit="mm" onChange={(height) => set({ height })} />
         )}
         {/* Formas 3D: la pieza sube recta, en punta (cono, pirámide) o redonda (cúpula). Las de encaje van siempre planas. */}
-        {!s.hole && !s.sunk && !s.joint && mode === 'print' && (
+        {!s.hole && !s.sunk && !s.joint && !braille && mode === 'print' && (
           <Choice
             class="tops"
             label={t('props.top')}
@@ -204,7 +234,7 @@ export function Props() {
             onChange={(v) => set({ top: v === TOPS[0] ? undefined : v })}
           />
         )}
-        {!s.hole && !s.joint && mode === 'laser' && (
+        {!s.hole && !s.joint && !braille && mode === 'laser' && (
           <Choice
             label={t('props.laser')}
             value={s.laser}
@@ -217,8 +247,8 @@ export function Props() {
           <span class="field-label">{t('props.arrange')}</span>
           <div class="row-actions arrange">
             <button type="button" class="btn" onClick={centerSelected} title={t('props.centerHint')}><Icon name="center" /> {t('props.center')}</button>
-            {!socket && <button type="button" class="btn" onClick={() => flipSelected(false)} aria-label={t('props.flipH')} title={t('props.flipH')}><Icon name="flipH" /> {t('props.flip')}</button>}
-            {!socket && <button type="button" class="btn" onClick={() => flipSelected(true)} aria-label={t('props.flipV')} title={t('props.flipV')}><Icon name="flipV" /> {t('props.flip')}</button>}
+            {!socket && !braille && <button type="button" class="btn" onClick={() => flipSelected(false)} aria-label={t('props.flipH')} title={t('props.flipH')}><Icon name="flipH" /> {t('props.flip')}</button>}
+            {!socket && !braille && <button type="button" class="btn" onClick={() => flipSelected(true)} aria-label={t('props.flipV')} title={t('props.flipV')}><Icon name="flipV" /> {t('props.flip')}</button>}
             <button type="button" class="btn" onClick={() => orderSelected(true)} title={t('props.orderHint')}><Icon name="front" /> {t('props.front')}</button>
             <button type="button" class="btn" onClick={() => orderSelected(false)} title={t('props.orderHint')}><Icon name="back" /> {t('props.back')}</button>
           </div>

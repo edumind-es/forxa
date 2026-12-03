@@ -1,4 +1,5 @@
 import type { Font } from 'opentype.js';
+import { BRAILLE, brailleDots, brailleSize, toBraille } from './braille';
 import type { BasicKind, FontId, Pt, Shape } from './types';
 
 const fonts: Partial<Record<FontId, Font>> = {};
@@ -45,6 +46,9 @@ export function makeShape(kind: BasicKind, x: number, y: number): Shape {
       return { ...base, w: 32, h: 30 };
     case 'text':
       return fitText({ ...base, text: 'Hola', h: 10, height: 5, laser: 'engrave' });
+    case 'braille':
+      // Los puntos suben siempre lo mismo (BRAILLE.f) desde la pieza que tengan debajo.
+      return fitText({ ...base, text: 'hola', height: BRAILLE.f, laser: 'engrave' });
   }
 }
 
@@ -105,6 +109,8 @@ export function simplifyClosed(pts: Pt[], tol: number): Pt[] {
 
 /** En los textos el ancho depende del alto y de las letras: lo recalcula. */
 export function fitText(s: Shape): Shape {
+  // El braille no cambia de tamaño: su caja sale solo del número de celdas.
+  if (s.kind === 'braille') return { ...s, ...brailleSize(toBraille(s.text ?? '').cells.length) };
   if (s.kind !== 'text') return s;
   return { ...s, w: Math.max(0.5, s.h * textGeometry(s.text ?? '', s.h, s.font).aspect) };
 }
@@ -219,7 +225,8 @@ function fitBox(pts: Pt[], w: number, h: number): Pt[] {
 export function localContours(s: Shape): Pt[][] {
   const cs = baseContours(s);
   // Espejo: se voltea de lado a lado y se invierte el orden de los puntos para que el contorno siga «mirando» igual.
-  return s.flip ? cs.map((c) => c.map(([x, y]) => [-x, y] as Pt).reverse()) : cs;
+  // El braille nunca se voltea: en espejo no se puede leer.
+  return s.flip && s.kind !== 'braille' ? cs.map((c) => c.map(([x, y]) => [-x, y] as Pt).reverse()) : cs;
 }
 
 function baseContours(s: Shape): Pt[][] {
@@ -266,6 +273,17 @@ function baseContours(s: Shape): Pt[][] {
     }
     case 'path':
       return (s.pts ?? []).map((c) => c.map(([x, y]) => [x * w, y * h] as Pt));
+    case 'braille': {
+      // Un circulito por punto, siempre con el diámetro oficial.
+      const r = BRAILLE.e / 2;
+      const n = Math.ceil(circleSegments(r) / 4) * 4;
+      return brailleDots(s.text ?? '').map(([cx, cy]) =>
+        Array.from({ length: n }, (_, i) => {
+          const a = (i / n) * Math.PI * 2;
+          return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as Pt;
+        }),
+      );
+    }
     case 'text': {
       const g = textGeometry(s.text ?? '', h, s.font);
       return g.contours.map((c) => c.map(([x, y]) => [x * h, y * h] as Pt));
@@ -280,6 +298,14 @@ export function rotatePt([x, y]: Pt, deg: number): Pt {
 }
 
 /** Contornos de la figura colocada en el tablero. */
+/** Centros de los puntos de una figura braille, ya girados y colocados en el tablero (mm). */
+export function brailleCenters(s: Shape): Pt[] {
+  return brailleDots(s.text ?? '').map((p) => {
+    const [x, y] = rotatePt(p, s.rot);
+    return [x + s.x, y + s.y] as Pt;
+  });
+}
+
 export function worldContours(s: Shape): Pt[][] {
   return localContours(s).map((c) =>
     c.map((p) => {
