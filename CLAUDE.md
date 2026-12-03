@@ -29,8 +29,12 @@ de Chromium ni permisos para instalarlas, ver `scripts/env.sh`.
 
 Antes de dar un cambio por bueno: `npm test` y `npm run smoke` sin errores.
 
-**`dist/` es producción** (nginx sirve esa carpeta en forxa.edumind.es): `npm run build` y `npm run smoke` publican.
-Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
+**Compilar no publica.** nginx no sirve `dist/`: sirve `/var/www/forxa_versiones/actual`, un enlace a la versión
+publicada. `npm run build` y `npm run smoke` solo cambian `dist/` en la carpeta de trabajo. Publicar lo hace el lanzador
+del servidor (no es IA) cuando Luis da la orden `/desplegar forxa [commit]`, con el commit en `main` y su CI en verde;
+`/revertir forxa` vuelve a la versión anterior. Ninguna IA publica ni toca `forxa_versiones`: si se pide un despliegue,
+dejar el commit listo en `main` y decirle a Luis la orden exacta.
+Para probar una compilación sin tocar `dist/`, compilar en otra carpeta (`npx vite build --outDir …`), servirla y pasar las pruebas con
 `FORXA_URL=http://…/ node scripts/smoke.mjs`. Además de los tres recorridos hay `scripts/smoke-teclado.mjs`
 (teclado, foco, avisos, tablet vertical), `scripts/smoke-offline.mjs` (arranque sin conexión),
 `scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba), `scripts/smoke-varias.mjs`
@@ -100,7 +104,8 @@ El pie de la app (`src/ui/Footer.tsx` + `footer.css`) es el oficial de EDUmind p
 ## Despliegue
 
 `npm run build` y servir `dist/` como estático en cualquier ruta (`base: './'`). El `.wasm` debe servirse
-como `application/wasm`.
+como `application/wasm`. En forxa.edumind.es eso lo hace el lanzador: ver «Publicar una versión nueva» en
+`docs/DESPLIEGUE.md`.
 
 ## Pendiente y sin verificar
 
