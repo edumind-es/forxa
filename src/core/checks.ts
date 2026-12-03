@@ -29,6 +29,8 @@ export function checkLaser(doc: Doc, r: LaserResult): Check[] {
   if (r.hidden) out.push({ level: 'warn', key: 'check.hiddenLaser' });
   if (r.islands) out.push({ level: 'warn', key: 'check.islands', vars: { n: r.islands } });
   if (r.lost) out.push({ level: 'warn', key: 'check.kerfLost', vars: { k: String(doc.kerf).replace('.', ',') } });
+  // El láser solo puede dibujar los puntos: quien lee con el dedo no los nota.
+  if (doc.shapes.some((s) => s.kind === 'braille')) out.push({ level: 'warn', key: 'check.brailleLaser' });
   out.push(...checkJoints(doc));
   if (!out.length) out.push({ level: 'ok', key: 'check.ok' });
   return out;
@@ -46,6 +48,7 @@ export function checkSolid(doc: Doc, r: SolidResult | null): Check[] {
   if (r.minHeight < 0.6) out.push({ level: 'warn', key: 'check.tooFlat' });
   if (r.thin > THIN_LIMIT) out.push({ level: 'warn', key: 'check.thinPrint' });
   if (r.hidden) out.push({ level: 'warn', key: 'check.hiddenPrint' });
+  if (r.brailleLoose) out.push({ level: 'warn', key: 'check.brailleNoBase', vars: { n: r.brailleLoose } });
   out.push(...checkJoints(doc));
   if (!out.length) out.push({ level: 'ok', key: 'check.ok' });
   return out;

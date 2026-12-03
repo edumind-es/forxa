@@ -1,5 +1,7 @@
 import type { LaserResult, SolidResult } from './engine';
 import { pathData } from './shapes';
+import { BRAILLE } from './braille';
+import { fitText } from './shapes';
 import { FONTS, TOPS } from './types';
 import type { Doc, Pt } from './types';
 
@@ -71,7 +73,7 @@ export function parseProject(text: string): Doc | null {
     if (d?.app !== 'forxa' || d.version !== 1 || !Array.isArray(d.shapes)) return null;
     const num = (v: unknown, def: number, lo: number, hi: number) =>
       typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def;
-    const kinds = ['rect', 'ellipse', 'polygon', 'star', 'heart', 'text', 'path'];
+    const kinds = ['rect', 'ellipse', 'polygon', 'star', 'heart', 'text', 'braille', 'path'];
     const contours = (v: unknown): Pt[][] | undefined => {
       if (!Array.isArray(v)) return undefined;
       let budget = 20000;
@@ -118,7 +120,13 @@ export function parseProject(text: string): Doc | null {
         joint: joint(s.joint),
         flip: s.flip === true ? true : undefined,
         sunk: typeof s.sunk === 'number' && s.sunk > 0 && s.hole !== true ? num(s.sunk, 1, 0.2, 100) : undefined,
-      }));
+      }))
+      // El braille tiene tamaño fijo y no admite agujero, hundido, espejo ni encaje: se ignora lo que traiga el archivo.
+      .map((s: any) =>
+        s.kind === 'braille'
+          ? fitText({ ...s, hole: false, laser: 'engrave', height: BRAILLE.f, top: undefined, joint: undefined, flip: undefined, sunk: undefined })
+          : s,
+      );
     return {
       version: 1,
       mode: d.mode === 'laser' ? 'laser' : 'print',

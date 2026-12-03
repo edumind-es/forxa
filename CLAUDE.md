@@ -36,7 +36,8 @@ Para probar sin publicar, compilar en otra carpeta (`npx vite build --outDir …
 `scripts/smoke-colocar.mjs` (hundido, centrar, espejo, orden, pieza de prueba), `scripts/smoke-varias.mjs`
 (elegir varias figuras, moverlas, alinearlas, duplicarlas y borrarlas) `scripts/smoke-vista.mjs` («Ver mejor»:
 contraste medido, tamaño, tablets, zoom del navegador al 200 %), `scripts/smoke-letras.mjs` (tipo de letra de un texto,
-deshacer, guardar y abrir) y `scripts/smoke-formas3d.mjs` (pieza en punta y redonda: volumen, STL, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
+deshacer, guardar y abrir) `scripts/smoke-formas3d.mjs` (pieza en punta y redonda: volumen, STL, guardar y abrir) y `scripts/smoke-braille.mjs`
+(texto a braille, tamaño fijo, puntos en relieve, avisos, láser, guardar y abrir). Ver `docs/DESPLIEGUE.md`.
 
 ## Arquitectura
 
@@ -46,6 +47,9 @@ deshacer, guardar y abrir) y `scripts/smoke-formas3d.mjs` (pieza en punta y redo
     Un texto sin `font` usa el primero. Para añadir uno: su id en `FONTS`, su archivo `.woff` en `main.tsx`
     (y en `test/core.test.ts`) y su nombre `font.<id>` en los dos diccionarios.
   - `engine.ts` booleanas y extrusión con manifold-3d (WASM). Todo objeto WASM pasa por `Scope` y se libera.
+  - `braille.ts` braille en castellano y gallego: `toBraille` pasa un texto a celdas (mayúsculas, números, tildes,
+    puntuación) y `BRAILLE` lleva las medidas oficiales en mm. Fuentes: documentos técnicos B 1 (medidas, v2 de 2024)
+    y B 2 (signos, v3 de 2023) de la Comisión Braille Española. **No cambiar medidas ni signos sin volver a esos documentos.**
   - `joints.ts` encajes (pestaña/ranura de base, pie cruzado); las ranuras derivan de `doc.thickness` + `doc.fit`.
   - `exporters.ts` SVG láser (rojo = corte, negro = grabado), STL binario, proyecto JSON (validado al abrir).
   - `checks.ts` revisión antes de fabricar.
@@ -70,7 +74,10 @@ en láser es una figura grabada). `flip` es el espejo. La pieza de prueba de hol
 Cada figura es **pieza** o **agujero**. En 3D cada pieza sube hasta su `height` y los agujeros
 lo atraviesan todo. Una pieza puede terminar por arriba plana, en punta o redonda (`top`, lista `TOPS`): la silueta
 encoge hacia el centro de la figura (`taperedSolid` en `engine.ts`); círculo + punta = cono, círculo + redonda con
-altura igual al radio = media esfera. Las piezas con encaje van siempre planas y en láser `top` no cambia nada. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
+altura igual al radio = media esfera. Las piezas con encaje van siempre planas y en láser `top` no cambia nada.
+La figura **braille** (`kind: 'braille'`) no es pieza ni agujero: tiene tamaño fijo (no se estira ni se voltea), en 3D
+cada punto es una cúpula de 0,5 mm sobre la pieza plana que tenga debajo (`brailleLoose` cuenta los que no tienen) y en
+láser solo se graba, con aviso de que no se nota al tacto. En láser cada pieza se **corta** o se **graba**. El eje Y del editor va hacia abajo y se
 invierte al construir el sólido.
 
 ## Precisión (lo fabricado debe medir lo diseñado)
@@ -106,6 +113,9 @@ como `application/wasm`.
   en el build, regenerar `public/licencias.txt` con `node scripts/licencias.mjs` y actualizar `NOTICE`.
 - Sin conexión: `src/sw.template.js` + plugin de `vite.config.ts` (lista de ficheros por compilación). Los iconos
   de `public/icons` salen de `scripts/iconos.mjs`.
+- **Braille sin validar por una persona que lo lea**, y sin imprimir: falta comprobar que un punto de 0,5 mm sale bien
+  con capas de 0,2 mm. Solo una línea por figura; sobre piezas en punta o redondas los puntos no se apoyan bien.
+  Existe una versión 4 (2025) del documento B 2 que no se ha podido consultar.
 - «Hundido» sobre una pieza en punta o redonda no está afinado: la profundidad se cuenta desde la altura total
   de la pieza, no desde la superficie inclinada.
 - Ideas siguientes: una letra de plantilla (stencil) para recortar textos sin que se caigan los huecos de las letras

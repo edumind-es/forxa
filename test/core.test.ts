@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { alignShapes, shapeBox } from '../src/core/arrange';
+import { BRAILLE, brailleUnicode, toBraille } from '../src/core/braille';
 import { checkLaser, checkSolid } from '../src/core/checks';
 import { buildLaser, buildSolid, initEngine, nesting } from '../src/core/engine';
 import { laserSvg, parseProject, projectJson, solidStl } from '../src/core/exporters';
@@ -687,5 +688,102 @@ describe('formas 3D: piezas que estrechan hacia arriba', () => {
     const raw = JSON.parse(projectJson(doc));
     raw.shapes.push({ ...raw.shapes[0], top: 'flat' }, { ...raw.shapes[0], top: 'torre' }, { ...raw.shapes[0], top: 'round' });
     expect(parseProject(JSON.stringify(raw))!.shapes.map((s) => s.top)).toEqual(['point', undefined, undefined, 'round']);
+  });
+});
+
+describe('braille', () => {
+  /** Celdas escritas por sus puntos, como en los documentos de la Comisión Braille Española. */
+  const cells = (...dots: string[]) => dots.map((d) => String.fromCharCode(0x2800 + [...d].reduce((n, k) => n | (1 << (+k - 1)), 0))).join('');
+  it('alfabeto, eñe y vocales con tilde (documento B 2)', () => {
+    expect(brailleUnicode('abcdefghij')).toBe(cells('1', '12', '14', '145', '15', '124', '1245', '125', '24', '245'));
+    expect(brailleUnicode('klmnñopqrs')).toBe(cells('13', '123', '134', '1345', '12456', '135', '1234', '12345', '1235', '234'));
+    expect(brailleUnicode('tuvwxyz')).toBe(cells('2345', '136', '1236', '2456', '1346', '13456', '1356'));
+    expect(brailleUnicode('áéíóúü')).toBe(cells('12356', '2346', '34', '346', '23456', '1256'));
+  });
+  it('mayúsculas: un signo delante de la letra y dos delante de una sigla', () => {
+    expect(brailleUnicode('Toledo')).toBe(cells('46', '2345', '135', '123', '15', '145', '135'));
+    expect(brailleUnicode('ONCE')).toBe(cells('46', '46', '135', '1345', '14', '15'));
+    expect(brailleUnicode('Ñu')).toBe(cells('46', '12456', '136'));
+    expect(brailleUnicode('A')).toBe(cells('46', '1'));
+  });
+  it('números: signo de número, millares, decimales y letras pegadas (ejemplos del B 2)', () => {
+    expect(brailleUnicode('9')).toBe(cells('3456', '24'));
+    expect(brailleUnicode('315')).toBe(cells('3456', '14', '1', '15'));
+    expect(brailleUnicode('501.439.678')).toBe(cells('3456', '15', '245', '1', '3', '145', '14', '24', '3', '124', '1245', '125'));
+    expect(brailleUnicode('73,81')).toBe(cells('3456', '1245', '14', '2', '125', '1'));
+    expect(brailleUnicode('8b')).toBe(cells('3456', '125', '5', '12'));
+    expect(brailleUnicode('234ae')).toBe(cells('3456', '12', '14', '145', '5', '1', '5', '15'));
+    // Una letra que no es cifra no necesita separador, y tras un espacio el número vuelve a llevar su signo.
+    expect(brailleUnicode('3 m')).toBe(cells('3456', '14', '', '134'));
+    expect(brailleUnicode('1 2')).toBe(cells('3456', '1', '', '3456', '12'));
+  });
+  it('puntuación, y avisa de lo que no sabe escribir', () => {
+    expect(brailleUnicode('¿Qué?')).toBe(cells('26', '46', '12345', '136', '2346', '26'));
+    expect(brailleUnicode('¡hola, tú!')).toBe(cells('235', '125', '135', '123', '1', '2', '', '2345', '23456', '235'));
+    expect(brailleUnicode('fin.')).toBe(cells('124', '24', '1345', '3'));
+    const r = toBraille('a§b~§');
+    expect(r.cells.map((c) => c.label).join('')).toBe('ab');
+    expect(r.unknown).toEqual(['§', '~']);
+    expect(toBraille('').cells).toEqual([]);
+  });
+  const word = (text: string, extra: Partial<Doc['shapes'][number]> = {}) => fitText({ ...makeShape('braille', 100, 100), text, ...extra });
+  it('la figura mide lo que marca la norma, sin poder cambiarla de tamaño', () => {
+    // «hola»: 4 celdas → 3 saltos de 6 mm, más los 2,5 entre columnas y el 1,5 del punto.
+    expect([word('hola').w, word('hola').h]).toEqual([3 * 6 + 2.5 + 1.5, 6.5]);
+    expect(fitText({ ...word('hola'), w: 200, h: 50 }).w).toBe(22);
+    const cs = worldContours(word('l'));
+    expect(cs.length).toBe(3); // la ele: puntos 1, 2 y 3, uno encima de otro
+    const centre = (c: number[][]) => [c.reduce((a, p) => a + p[0], 0) / c.length, c.reduce((a, p) => a + p[1], 0) / c.length];
+    const ys = cs.map((c) => centre(c)[1]).sort((a, b) => a - b);
+    expect(ys[1] - ys[0]).toBeCloseTo(BRAILLE.b, 9);
+    expect(ys[2] - ys[1]).toBeCloseTo(BRAILLE.b, 9);
+    const xs = cs[0].map((p) => p[0]);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(BRAILLE.e, 9);
+    // Dos celdas seguidas: 6 mm entre puntos iguales. El espejo no le afecta.
+    const two = worldContours(word('aa')).map((c) => centre(c)[0]).sort((a, b) => a - b);
+    expect(two[1] - two[0]).toBeCloseTo(BRAILLE.c, 9);
+    expect(worldContours(word('hola', { flip: true }))).toEqual(worldContours(word('hola')));
+  });
+  it('en 3D cada punto es una cúpula de 0,5 mm soldada a la placa', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 40, h: 14, height: 2 };
+    const doc = { ...emptyDoc('print'), shapes: [plate, word('hola')] };
+    const flat = buildSolid({ ...doc, shapes: [plate] })!;
+    const r = buildSolid(doc)!;
+    expect(r.pieces).toBe(1);
+    expect(r.brailleLoose).toBe(0);
+    expect(r.size[2]).toBeCloseTo(2 + BRAILLE.f, 6);
+    expect([r.size[0], r.size[1]].map((v) => +v.toFixed(3))).toEqual([40, 14]);
+    // «hola» son 10 puntos; cada uno es media elipsoide de radio 0,75 y altura 0,5.
+    const dot = ((2 / 3) * Math.PI * 0.75 ** 2 * 0.5) / 1000;
+    expect((r.volume - flat.volume) / 10).toBeLessThan(dot);
+    expect((r.volume - flat.volume) / 10).toBeGreaterThan(dot * 0.97);
+    expect(checkSolid(doc, r)).toEqual([{ level: 'ok', key: 'check.ok' }]);
+    // Girada 90°, sigue soldada si la placa la cubre.
+    const turned = buildSolid({ ...doc, shapes: [{ ...plate, w: 14, h: 40 }, word('hola', { rot: 90 })] })!;
+    expect([turned.pieces, turned.brailleLoose]).toEqual([1, 0]);
+  });
+  it('avisa si hay puntos sin pieza debajo, y sola no es nada que imprimir', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 12, h: 14, height: 2 };
+    const doc = { ...emptyDoc('print'), shapes: [plate, word('hola')] };
+    const r = buildSolid(doc)!;
+    expect(r.brailleLoose).toBeGreaterThan(0);
+    expect(checkSolid(doc, r).map((c) => c.key)).toContain('check.brailleNoBase');
+    expect(buildSolid({ ...emptyDoc('print'), shapes: [word('hola')] })).toBeNull();
+  });
+  it('en láser los puntos se graban, nunca se cortan, y se avisa de que no se notan al tacto', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 40, h: 14 };
+    const doc = { ...emptyDoc('laser'), shapes: [plate, word('hola', { laser: 'cut', hole: true })] };
+    const r = buildLaser(doc);
+    expect(r.cut.length).toBe(1);
+    expect(r.engrave.length).toBe(10);
+    expect(checkLaser(doc, r).map((c) => c.key)).toContain('check.brailleLaser');
+  });
+  it('el proyecto guarda el texto y, al abrir, la figura vuelve a su tamaño y a ser braille limpio', () => {
+    const doc = { ...emptyDoc('print'), shapes: [word('Hola 2')] };
+    const raw = JSON.parse(projectJson(doc));
+    Object.assign(raw.shapes[0], { w: 300, h: 80, hole: true, flip: true, sunk: 2, top: 'point', laser: 'cut' });
+    const back = parseProject(JSON.stringify(raw))!.shapes[0];
+    expect(back).toMatchObject({ kind: 'braille', text: 'Hola 2', w: doc.shapes[0].w, h: 6.5, hole: false, laser: 'engrave' });
+    expect([back.flip, back.sunk, back.top]).toEqual([undefined, undefined, undefined]);
   });
 });

@@ -15,7 +15,7 @@ import { Icon } from './Icons';
 import { Preview } from './Preview';
 import { Props } from './Props';
 
-const KINDS: BasicKind[] = ['rect', 'ellipse', 'polygon', 'star', 'heart', 'text'];
+const KINDS: BasicKind[] = ['rect', 'ellipse', 'polygon', 'star', 'heart', 'text', 'braille'];
 
 export function App() {
   const [dialog, setDialog] = useState<null | 'export' | 'settings' | 'challenges' | 'stamps' | 'view'>(null);

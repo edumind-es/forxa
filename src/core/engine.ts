@@ -1,7 +1,8 @@
 import Module from 'manifold-3d';
 import type { CrossSection, Manifold, ManifoldToplevel } from 'manifold-3d';
+import { BRAILLE } from './braille';
 import { inside, jointEnv, worldJointParts, type JointEnv } from './joints';
-import { circleSegments, worldContours } from './shapes';
+import { brailleCenters, circleSegments, worldContours } from './shapes';
 import type { Doc, Pt, Shape } from './types';
 
 let wasm: ManifoldToplevel | null = null;
@@ -51,7 +52,12 @@ export interface SolidResult {
   minHeight: number;
   /** Figuras que no cambian nada porque otra las tapa entera */
   hidden: number;
+  /** Puntos de braille que no tienen ninguna pieza debajo: quedarían sueltos sobre la cama */
+  brailleLoose: number;
 }
+
+/** El braille no es pieza ni agujero: son puntos en relieve (3D) o grabados (láser). */
+const isBraille = (s: Shape) => s.kind === 'braille';
 
 /** Lleva la cuenta de los objetos WASM para liberarlos siempre al terminar. */
 class Scope {
@@ -187,11 +193,11 @@ export function buildLaser(doc: Doc): LaserResult {
   const sc = new Scope();
   const env = jointEnv(doc);
   try {
-    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), false, env);
-    // Una figura hundida es, en láser, una figura grabada.
-    const cuts = doc.shapes.filter((s) => !s.hole && s.laser === 'cut' && !s.sunk);
+    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole && !isBraille(s)), false, env);
+    // Una figura hundida es, en láser, una figura grabada. El braille también: se ve, pero no se nota al tacto.
+    const cuts = doc.shapes.filter((s) => !s.hole && s.laser === 'cut' && !s.sunk && !isBraille(s));
     let cut = unionOf(sc, cuts, false, env);
-    let engrave = unionOf(sc, doc.shapes.filter((s) => !s.hole && (s.laser === 'engrave' || !!s.sunk)), false, env);
+    let engrave = unionOf(sc, doc.shapes.filter((s) => isBraille(s) || (!s.hole && (s.laser === 'engrave' || !!s.sunk))), false, env);
     if (holes && cut) cut = sc.keep(cut.subtract(holes));
     if (holes && engrave) engrave = sc.keep(engrave.subtract(holes));
     const engravePolys = engrave ? (engrave.toPolygons() as Pt[][]) : [];
@@ -239,25 +245,30 @@ function taperedSolid(sc: Scope, s: Shape, cs: CrossSection): Manifold {
   const h = s.height;
   // manifold encoge hacia el origen: se lleva el centro de la figura allí y luego se devuelve a su sitio.
   const local = sc.keep(cs.translate(-cx, -cy));
-  let solid: Manifold;
-  if (s.top === 'round') {
-    // Capas: las que pide CURVE_TOL para un cuarto de vuelta del radio mayor del perfil (nunca un número fijo).
-    const n = Math.min(MAX_DOME_LAYERS, Math.max(4, Math.ceil(circleSegments(Math.max(Math.hypot(s.w, s.h) / 2, h)) / 4)));
-    // Se parte de un cono con `n` capas y se abomba: cada anillo pasa de la recta al cuarto de elipse.
-    const cone = sc.keep(local.extrude(h, n - 1, 0, 0));
-    solid = sc.keep(
-      cone.warp((v) => {
-        const t = Math.min(1, Math.max(0, v[2] / h));
-        if (t >= 1) return; // la punta ya está en su sitio
-        const a = (t * Math.PI) / 2;
-        const k = Math.cos(a) / (1 - t);
-        v[0] *= k;
-        v[1] *= k;
-        v[2] = h * Math.sin(a);
-      }),
-    );
-  } else solid = sc.keep(local.extrude(h, 0, 0, 0));
+  const solid = s.top === 'round' ? dome(sc, local, h, Math.hypot(s.w, s.h) / 2) : sc.keep(local.extrude(h, 0, 0, 0));
   return sc.keep(solid.translate(cx, cy, 0));
+}
+
+/**
+ * Cúpula de altura `h` sobre una silueta centrada en el origen que llega como mucho a `reach` mm del centro:
+ * la silueta encoge hacia el origen siguiendo un cuarto de elipse.
+ */
+function dome(sc: Scope, local: CrossSection, h: number, reach: number): Manifold {
+  // Capas: las que pide CURVE_TOL para un cuarto de vuelta del radio mayor del perfil (nunca un número fijo).
+  const n = Math.min(MAX_DOME_LAYERS, Math.max(4, Math.ceil(circleSegments(Math.max(reach, h)) / 4)));
+  // Se parte de un cono con `n` capas y se abomba: cada anillo pasa de la recta al cuarto de elipse.
+  const cone = sc.keep(local.extrude(h, n - 1, 0, 0));
+  return sc.keep(
+    cone.warp((v) => {
+      const t = Math.min(1, Math.max(0, v[2] / h));
+      if (t >= 1) return; // la punta ya está en su sitio
+      const a = (t * Math.PI) / 2;
+      const k = Math.cos(a) / (1 - t);
+      v[0] *= k;
+      v[1] *= k;
+      v[2] = h * Math.sin(a);
+    }),
+  );
 }
 
 /**
@@ -265,11 +276,11 @@ function taperedSolid(sc: Scope, s: Shape, cs: CrossSection): Manifold {
  * lo atraviesan todo.
  */
 export function buildSolid(doc: Doc): SolidResult | null {
-  const { Manifold } = engine();
+  const { CrossSection, Manifold } = engine();
   const sc = new Scope();
   const env = jointEnv(doc);
   try {
-    const solids = doc.shapes.filter((s) => !s.hole && !s.sunk && s.height > 0);
+    const solids = doc.shapes.filter((s) => !s.hole && !s.sunk && s.height > 0 && !isBraille(s));
     if (!solids.length) return null;
     // Corrección de lo que engorda la impresora: el material se encoge la mitad por cada lado
     // y lo que se quita (agujeros, hundidos) se agranda lo mismo.
@@ -297,14 +308,32 @@ export function buildSolid(doc: Doc): SolidResult | null {
     }
     if (!parts.length) return null;
     let solid = parts.length === 1 ? parts[0] : sc.keep(Manifold.union(parts));
-    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole), true, env);
+    // Braille: cada punto es una cúpula con las medidas oficiales, apoyada en la pieza que tiene debajo.
+    let brailleLoose = 0;
+    const braille = doc.shapes.filter(isBraille);
+    if (braille.length) {
+      const r = Math.max(0.3, BRAILLE.e / 2 - g);
+      const dot = dome(sc, sc.keep(CrossSection.circle(r, Math.ceil(circleSegments(r) / 4) * 4)), BRAILLE.f, r);
+      // Solo cuentan las piezas planas: sobre una en punta o redonda no se sabe a qué altura queda la superficie.
+      const bases = solids.filter((s) => !tapered(s)).map((s) => ({ h: s.height, contours: worldContours(s) }));
+      const dots: Manifold[] = [];
+      for (const s of braille)
+        for (const [x, y] of brailleCenters(s)) {
+          let base = 0;
+          for (const b of bases) if (b.h > base && inside(b.contours, x, y)) base = b.h;
+          if (!base) brailleLoose++;
+          dots.push(sc.keep(dot.translate(x, -y, base)));
+        }
+      if (dots.length) solid = sc.keep(solid.add(sc.keep(Manifold.union(dots))));
+    }
+    const holes = unionOf(sc, doc.shapes.filter((s) => s.hole && !isBraille(s)), true, env);
     const wide = widen(holes);
     if (wide) {
       const drill = sc.keep(sc.keep(wide.extrude(maxH + 2)).translate(0, 0, -1));
       solid = sc.keep(solid.subtract(drill));
     }
     // Hundidos: rebajan la pieza desde arriba. «Arriba» es la altura de la pieza que tienen debajo.
-    for (const s of doc.shapes.filter((x) => !x.hole && x.sunk && x.sunk > 0)) {
+    for (const s of doc.shapes.filter((x) => !x.hole && x.sunk && x.sunk > 0 && !isBraille(x))) {
       const cs = widen(unionOf(sc, [s], true, env));
       if (!cs) continue;
       let top = 0;
@@ -343,6 +372,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       thin: thinArea(sc, footprint, MIN_WALL_PRINT),
       minHeight: minH,
       hidden: hiddenCount(sc, solids, (o, s) => !tapered(o) && o.height >= s.height, env),
+      brailleLoose,
     };
   } finally {
     sc.free();

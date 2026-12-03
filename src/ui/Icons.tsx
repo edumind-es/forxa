@@ -8,6 +8,8 @@ const paths: Record<string, JSX.Element> = {
   star: <path d="m32 9 6.6 14.6 15.9 1.8-11.8 10.8 3.2 15.7L32 44.9l-13.9 8 3.2-15.7L9.5 26.4l15.9-1.8Z" />,
   heart: <path d="M32 52C18 42 10 34 10 24.5a11 11 0 0 1 22-3 11 11 0 0 1 22 3C54 34 46 42 32 52Z" />,
   text: <path d="M14 18v-6h36v6M32 12v40M24 52h16" />,
+  // Una celda braille: seis puntos, cuatro de ellos en relieve.
+  braille: <><circle cx="22" cy="13" r="5" fill="currentColor" /><circle cx="42" cy="13" r="5" /><circle cx="22" cy="32" r="5" fill="currentColor" /><circle cx="42" cy="32" r="5" fill="currentColor" /><circle cx="22" cy="51" r="5" /><circle cx="42" cy="51" r="5" fill="currentColor" /></>,
   undo: <path d="M22 16 10 28l12 12M10 28h28a14 14 0 0 1 0 28H26" />,
   redo: <path d="M42 16l12 12-12 12M54 28H26a14 14 0 0 0 0 28h12" />,
   new: <path d="M18 8h20l10 10v38H18ZM38 8v10h10M33 30v16M25 38h16" />,
