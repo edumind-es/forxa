@@ -45,6 +45,7 @@ const es: Dict = {
   'palette.draw': 'Dibujar',
   'palette.import': 'Traer dibujo',
   'draw.hint': 'Dibuja el borde de tu figura. Al soltar, se cierra sola.',
+  'draw.tooSmall': 'Ese trazo es muy pequeño para ser una figura. Dibuja un poco más grande.',
   'stamps.title': 'Más formas',
   'stamps.intro': 'Elige una forma. Luego puedes cambiarle el tamaño, girarla o juntarla con otras.',
   'stamp.pine': 'Pino',
@@ -84,6 +85,7 @@ const es: Dict = {
   'settings.fit': 'Holgura',
   'settings.fitNote': 'Mide el grosor de tu tablero con un calibre. Si las piezas quedan flojas, pon una holgura negativa (por ejemplo −0,1); si no entran, positiva.',
   'check.noSocket': 'Hay pestañas sin ranura en la base ({n}).',
+  'check.noSocket.one': 'Hay una pestaña sin ranura en la base.',
   'check.jointHeight': 'En 3D, las piezas con encaje deben tener {t} mm de altura para entrar en su ranura.',
   'ch.park.title': 'Un árbol para el parque',
   'ch.park.desc': 'Una base y un árbol que se queda de pie encajado en ella. Para la cortadora láser.',
@@ -102,6 +104,7 @@ const es: Dict = {
   'multi.all': 'Todas',
   'multi.hint': 'Toca las figuras que quieras elegir. Después podrás moverlas, alinearlas, copiarlas o borrarlas juntas.',
   'multi.count': '{n} figuras elegidas. Toca otra para añadirla, o una elegida para quitarla.',
+  'multi.count.one': '1 figura elegida. Toca otra para añadirla, o tócala para quitarla.',
   'multi.title': '{n} figuras',
   'multi.info': 'Arrastra una y se mueven todas. Para cambiar sus medidas, elige una sola.',
   'multi.align': 'Alinear',
@@ -164,9 +167,11 @@ const es: Dict = {
   'check.hiddenLaser': 'Una figura está dentro de otra y las dos se cortan: no se notará. Si quieres verla, elige «Grabar» o «Agujero».',
   'check.hiddenPrint': 'Una figura queda tapada por otra igual de alta: no se verá. Súbele la altura o conviértela en agujero.',
   'check.islands': 'Hay {n} trozos dentro de un agujero: al cortar se quedarán sueltos (como el centro de una «o»). Si no quieres perderlos, cambia esa figura de «Agujero» a «Grabar».',
+  'check.islands.one': 'Hay 1 trozo dentro de un agujero: al cortar se quedará suelto (como el centro de una «o»). Si no quieres perderlo, cambia esa figura de «Agujero» a «Grabar».',
   'check.kerfLost': 'Algún hueco es más estrecho que el corte del láser ({k} mm) y no saldrá. Hazlo más ancho o separa más las piezas.',
   'check.loose': 'Hay {n} piezas sin unir. Si quieres una sola pieza, haz que se toquen.',
   'check.brailleNoBase': 'Hay {n} puntos de braille sin pieza debajo: quedarían sueltos. Pon el braille encima de una pieza plana.',
+  'check.brailleNoBase.one': 'Hay 1 punto de braille sin pieza debajo: quedaría suelto. Pon el braille encima de una pieza plana.',
   'check.brailleLaser': 'El láser solo dibuja los puntos del braille: no se notan con el dedo. Para leerlo al tacto, imprímelo en 3D.',
   'braille.reads': 'Así se escribe en braille',
   'braille.fixed': 'El braille siempre mide lo mismo: así se puede leer con el dedo.',
@@ -299,6 +304,7 @@ const gl: Dict = {
   'palette.draw': 'Debuxar',
   'palette.import': 'Traer debuxo',
   'draw.hint': 'Debuxa o bordo da túa figura. Ao soltar, péchase soa.',
+  'draw.tooSmall': 'Ese trazo é moi pequeno para ser unha figura. Debuxa un pouco máis grande.',
   'stamps.title': 'Máis formas',
   'stamps.intro': 'Escolle unha forma. Despois podes cambiarlle o tamaño, xirala ou xuntala con outras.',
   'stamp.pine': 'Piñeiro',
@@ -338,6 +344,7 @@ const gl: Dict = {
   'settings.fit': 'Folgura',
   'settings.fitNote': 'Mide o grosor do teu taboleiro cun calibre. Se as pezas quedan frouxas, pon unha folgura negativa (por exemplo −0,1); se non entran, positiva.',
   'check.noSocket': 'Hai pestanas sen rañura na base ({n}).',
+  'check.noSocket.one': 'Hai unha pestana sen rañura na base.',
   'check.jointHeight': 'En 3D, as pezas con encaixe deben ter {t} mm de altura para entrar na súa rañura.',
   'ch.park.title': 'Unha árbore para o parque',
   'ch.park.desc': 'Unha base e unha árbore que queda de pé encaixada nela. Para a cortadora láser.',
@@ -356,6 +363,7 @@ const gl: Dict = {
   'multi.all': 'Todas',
   'multi.hint': 'Toca as figuras que queiras escoller. Despois poderás movelas, aliñalas, copialas ou borralas xuntas.',
   'multi.count': '{n} figuras escollidas. Toca outra para engadila, ou unha escollida para quitala.',
+  'multi.count.one': '1 figura escollida. Toca outra para engadila, ou tócaa para quitala.',
   'multi.title': '{n} figuras',
   'multi.info': 'Arrastra unha e móvense todas. Para cambiar as súas medidas, escolle unha soa.',
   'multi.align': 'Aliñar',
@@ -418,9 +426,11 @@ const gl: Dict = {
   'check.hiddenLaser': 'Unha figura está dentro doutra e as dúas córtanse: non se notará. Se queres vela, escolle «Gravar» ou «Burato».',
   'check.hiddenPrint': 'Unha figura queda tapada por outra igual de alta: non se verá. Súbelle a altura ou convértea en burato.',
   'check.islands': 'Hai {n} anacos dentro dun burato: ao cortar quedarán soltos (como o centro dun «o»). Se non os queres perder, cambia esa figura de «Burato» a «Gravar».',
+  'check.islands.one': 'Hai 1 anaco dentro dun burato: ao cortar quedará solto (como o centro dun «o»). Se non o queres perder, cambia esa figura de «Burato» a «Gravar».',
   'check.kerfLost': 'Algún oco é máis estreito ca o corte do láser ({k} mm) e non sairá. Faino máis ancho ou separa máis as pezas.',
   'check.loose': 'Hai {n} pezas sen unir. Se queres unha soa peza, fai que se toquen.',
   'check.brailleNoBase': 'Hai {n} puntos de braille sen peza debaixo: quedarían soltos. Pon o braille enriba dunha peza plana.',
+  'check.brailleNoBase.one': 'Hai 1 punto de braille sen peza debaixo: quedaría solto. Pon o braille enriba dunha peza plana.',
   'check.brailleLaser': 'O láser só debuxa os puntos do braille: non se notan co dedo. Para lelo ao tacto, imprímeo en 3D.',
   'braille.reads': 'Así se escribe en braille',
   'braille.fixed': 'O braille sempre mide o mesmo: así pódese ler co dedo.',
@@ -518,6 +528,8 @@ const gl: Dict = {
 const dicts: Record<Lang, Dict> = { es, gl };
 
 export function t(key: string, vars?: Record<string, string | number>): string {
+  // Singular: si n vale 1 y hay una clave «….one», se usa esa («1 figura», no «1 figuras»).
+  if (vars?.n === 1 && `${key}.one` in es) key = `${key}.one`;
   let s = dicts[lang.value][key] ?? es[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
   return s;

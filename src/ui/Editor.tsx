@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { mergeContours } from '../core/engine';
 import { jointEnv, jointParts } from '../core/joints';
-import { localContours, pathData, rotatePt, simplify } from '../core/shapes';
+import { localContours, pathData, rotatePt, simplifyClosed } from '../core/shapes';
 import { bed, type Pt, type Shape } from '../core/types';
 import { big, contrast } from '../a11y';
 import { num, t } from '../i18n';
@@ -32,6 +32,9 @@ export function Editor() {
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
   const [stroke, setStroke] = useState<Pt[] | null>(null);
+  // Aviso cuando un trazo es tan pequeño que no da para una figura (un toque, un garabato diminuto).
+  const [tooSmall, setTooSmall] = useState(false);
+  useEffect(() => setTooSmall(false), [tool.value]);
   const gesture = useRef<Gesture | null>(null);
   const pointers = useRef(new Map<number, Pt>());
 
@@ -167,14 +170,17 @@ export function Editor() {
     if (g?.type === 'pan' && !g.moved) selectedId.value = null;
     if (g?.type === 'draw') {
       // Al soltar, el trazo se cierra solo y se convierte en una figura como las demás.
-      const pts = simplify(g.pts, Math.max(0.15, px(1.5)));
+      // Es un contorno cerrado: si el trazo acaba justo donde empezó, la versión para líneas abiertas lo borraba entero.
+      const pts = simplifyClosed(g.pts, Math.max(0.15, px(1.5)));
+      let made = 0;
       if (pts.length >= 3) {
         try {
-          addPath(mergeContours([{ contours: [pts] }]), 'asIs');
+          made = addPath(mergeContours([{ contours: [pts] }]), 'asIs');
         } catch (err) {
           console.error(err);
         }
       }
+      setTooSmall(!made);
       setStroke(null);
     }
     if (g?.type === 'move' && g.moved) {
@@ -290,6 +296,7 @@ export function Editor() {
             fill="transparent"
             onPointerDown={(e) => {
               selectedId.value = null;
+              setTooSmall(false);
               const p = toMm(e);
               setStroke([p]);
               begin(e, { type: 'draw', pts: [p] });
@@ -358,7 +365,7 @@ export function Editor() {
       </svg>
 
       {d.shapes.length === 0 && tool.value === 'select' && <p class="canvas-empty">{t('canvas.empty')}</p>}
-      {tool.value === 'draw' && <p class="draw-hint" aria-live="polite">{t('draw.hint')}</p>}
+      {tool.value === 'draw' && <p class="draw-hint" aria-live="polite">{t(tooSmall ? 'draw.tooSmall' : 'draw.hint')}</p>}
       {multi.value && <p class="draw-hint" aria-live="polite">{picked.length ? t('multi.count', { n: picked.length }) : t('multi.hint')}</p>}
 
       <div class="zoom">

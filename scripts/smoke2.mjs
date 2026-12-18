@@ -63,6 +63,26 @@ try {
   console.log('Dibujo a mano:', await page.getByRole('textbox', { name: 'Ancho', exact: true }).inputValue(), '×', await page.getByRole('textbox', { name: 'Alto', exact: true }).inputValue(), 'mm');
   await page.screenshot({ path: `${out}/6-dibujo.png` });
 
+  // 3b. Un trazo que acaba justo donde empezó también es una figura; un toque solo da un aviso
+  await page.getByRole('button', { name: 'Dibujar' }).click();
+  const before = await page.locator('path.shape').count();
+  const ox = box.x + box.width * 0.3, oy = box.y + box.height * 0.3;
+  await page.mouse.move(ox + 40, oy);
+  await page.mouse.down();
+  for (let i = 1; i <= 40; i++) await page.mouse.move(ox + 40 * Math.cos((i / 40) * 2 * Math.PI), oy + 30 * Math.sin((i / 40) * 2 * Math.PI));
+  await page.mouse.up();
+  await page.getByRole('heading', { name: 'Dibujo' }).waitFor({ timeout: 3000 });
+  if (await page.locator('path.shape').count() !== before + 1) errors.push('el trazo cerrado justo en el inicio no creó figura');
+  else console.log('Trazo cerrado justo en el inicio: crea figura');
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  const drawBtn = page.getByRole('button', { name: 'Dibujar' });
+  if (await drawBtn.getAttribute('aria-pressed') !== 'true') await drawBtn.click();
+  await page.mouse.click(ox, oy);
+  await page.getByText('Ese trazo es muy pequeño').waitFor({ timeout: 3000 });
+  if (await page.locator('path.shape').count() !== before) errors.push('un toque creó una figura');
+  else console.log('Un toque: aviso «Ese trazo es muy pequeño» y ninguna figura');
+  await page.keyboard.press('Escape');
+
   // 4. Guardar y volver a abrir conserva los dibujos
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar' }).click()]);
   await dl.saveAs(`${out}/proyecto.forxa.json`);

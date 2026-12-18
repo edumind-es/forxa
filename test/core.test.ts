@@ -292,7 +292,7 @@ describe('encajes: piezas que se quedan de pie', () => {
 });
 
 import { simplifyClosed } from '../src/core/shapes';
-import { dictionaries } from '../src/i18n';
+import { dictionaries, lang, t } from '../src/i18n';
 import { parseSight, sightHash } from '../src/a11y';
 
 describe('fluidez: contornos ligeros', () => {
@@ -312,6 +312,26 @@ describe('fluidez: contornos ligeros', () => {
     const slim = simplifyClosed(square, 0.01);
     expect(slim.length).toBe(4);
     expect(slim).toEqual(expect.arrayContaining([[0, 0], [10, 0], [10, 10], [0, 10]]));
+  });
+  it('un trazo a mano que acaba justo donde empezó sigue siendo una figura', () => {
+    const oval: [number, number][] = [];
+    for (let i = 0; i < 40; i++) oval.push([10 * Math.cos((i / 40) * 2 * Math.PI), 6 * Math.sin((i / 40) * 2 * Math.PI)]);
+    oval.push(oval[0]);
+    // Con la versión para líneas abiertas se perdía todo (de ahí el fallo).
+    expect(simplify(oval, 0.3).length).toBe(2);
+    const pts = simplifyClosed(oval, 0.3);
+    expect(pts.length).toBeGreaterThanOrEqual(3);
+    expect(mergeContours([{ contours: [pts] }]).length).toBe(1);
+  });
+  it('con una sola figura los avisos van en singular, en los dos idiomas', () => {
+    expect(t('multi.count', { n: 1 })).toMatch(/^1 figura elegida\./);
+    expect(t('multi.count', { n: 2 })).toMatch(/^2 figuras elegidas\./);
+    expect(t('check.islands', { n: 1 })).toMatch(/^Hay 1 trozo dentro/);
+    lang.value = 'gl';
+    expect(t('multi.count', { n: 1 })).toMatch(/^1 figura escollida\./);
+    expect(t('check.brailleNoBase', { n: 1 })).toMatch(/^Hai 1 punto de braille/);
+    lang.value = 'es';
+    for (const k of Object.keys(dictionaries.es).filter((k) => k.endsWith('.one'))) expect(dictionaries.es[k.slice(0, -4)]).toBeDefined();
   });
 });
 
