@@ -782,6 +782,23 @@ describe('braille', () => {
     const turned = buildSolid({ ...doc, shapes: [{ ...plate, w: 14, h: 40 }, word('hola', { rot: 90 })] })!;
     expect([turned.pieces, turned.brailleLoose]).toEqual([1, 0]);
   });
+  it('dice dónde está cada punto para pintarlo en la vista previa, sin tocar la malla', () => {
+    const plate = { ...makeShape('rect', 100, 100), w: 40, h: 14, height: 2 };
+    const r = buildSolid({ ...emptyDoc('print'), shapes: [plate, word('hola')] })!;
+    const { r: radius, at } = r.brailleDots;
+    expect(radius).toBeCloseTo(BRAILLE.e / 2, 9);
+    expect(at.length).toBe(10 * 2);
+    // Todo lo que sobresale de la placa está dentro de algún punto, y todos los puntos tienen relieve.
+    const used = new Set<number>();
+    for (let v = 0; v < r.positions.length; v += 3) {
+      if (r.positions[v + 2] < 2.001) continue;
+      const d = at.findIndex((x, k) => k % 2 === 0 && Math.hypot(r.positions[v] - x, r.positions[v + 1] - at[k + 1]) <= radius + 1e-4);
+      expect(d).toBeGreaterThanOrEqual(0);
+      used.add(d);
+    }
+    expect(used.size).toBe(10);
+    expect(buildSolid({ ...emptyDoc('print'), shapes: [plate] })!.brailleDots.at).toEqual([]);
+  });
   it('avisa si hay puntos sin pieza debajo, y sola no es nada que imprimir', () => {
     const plate = { ...makeShape('rect', 100, 100), w: 12, h: 14, height: 2 };
     const doc = { ...emptyDoc('print'), shapes: [plate, word('hola')] };
