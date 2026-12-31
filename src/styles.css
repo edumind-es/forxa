@@ -267,6 +267,15 @@ h1, h2, h3, p { margin: 0; }
   .palette-sep { display: none; }
   .shape-btn { min-width: 0; }
 }
+/* Móvil: la barra no cabía a lo ancho y los últimos botones quedaban fuera de la pantalla.
+   El selector de máquina ocupa su fila (y parte el texto si aún no cabe) y las herramientas van en dos filas. */
+@media (max-width: 480px) {
+  .segmented.mode { display: flex; flex: 1 1 100%; min-width: 0; }
+  .segmented.mode button { flex: 1 1 auto; min-width: 0; padding: 6px 8px; gap: 6px; font-size: 0.9rem; line-height: 1.1; white-space: normal; }
+  .tools { flex: 1 1 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tools .sep { display: none; }
+  .tool { min-width: 0; }
+}
 
 /* Colores forzados (alto contraste de Windows): el fondo ya no distingue lo activado, así que se marca con un borde. */
 @media (forced-colors: active) {
