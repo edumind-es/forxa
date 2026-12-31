@@ -65,7 +65,8 @@ deshacer, guardar y abrir) `scripts/smoke-formas3d.mjs` (pieza en punta y redond
   La selección es una lista (`selectedIds`); `selected` solo tiene valor cuando hay exactamente una figura elegida
   (medidas, encajes, espejo y orden van de una en una). `multi` es el modo «Elegir varias» para el dedo.
 - `src/ui/` — Preact. `Editor.tsx` tablero SVG; `Preview.tsx` simulación láser y revisión; `Solid3D.tsx` vista 3D
-  (three.js, en carga diferida);
+  (three.js, en carga diferida; pinta los puntos de braille de otro tono con `brailleDots`, solo en pantalla:
+  la malla y el STL no cambian);
   `importSvg.ts` copia solo geometría del SVG ajeno (nunca insertar el archivo tal cual).
 - `src/a11y.ts` — «Ver mejor» (baja visión): señales `contrast` y `big`. Ponen `data-ver` en `<html>` (los estilos
   cuelgan de `[data-ver~='contraste']` y `[data-ver~='grande']`) y se apuntan en la dirección (`#ver=contraste+grande`),
