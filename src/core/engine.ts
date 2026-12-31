@@ -54,6 +54,11 @@ export interface SolidResult {
   hidden: number;
   /** Puntos de braille que no tienen ninguna pieza debajo: quedarían sueltos sobre la cama */
   brailleLoose: number;
+  /**
+   * Solo para la vista previa: radio y centro (x, y) de cada punto de braille, en las coordenadas de `positions`.
+   * Sirve para pintarlos de otro tono en pantalla; no cambia la malla ni lo que se exporta.
+   */
+  brailleDots: { r: number; at: number[] };
 }
 
 /** El braille no es pieza ni agujero: son puntos en relieve (3D) o grabados (láser). */
@@ -310,9 +315,11 @@ export function buildSolid(doc: Doc): SolidResult | null {
     let solid = parts.length === 1 ? parts[0] : sc.keep(Manifold.union(parts));
     // Braille: cada punto es una cúpula con las medidas oficiales, apoyada en la pieza que tiene debajo.
     let brailleLoose = 0;
+    const brailleDots = { r: 0, at: [] as number[] };
     const braille = doc.shapes.filter(isBraille);
     if (braille.length) {
       const r = Math.max(0.3, BRAILLE.e / 2 - g);
+      brailleDots.r = r;
       const dot = dome(sc, sc.keep(CrossSection.circle(r, Math.ceil(circleSegments(r) / 4) * 4)), BRAILLE.f, r);
       // Solo cuentan las piezas planas: sobre una en punta o redonda no se sabe a qué altura queda la superficie.
       const bases = solids.filter((s) => !tapered(s)).map((s) => ({ h: s.height, contours: worldContours(s) }));
@@ -323,6 +330,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
           for (const b of bases) if (b.h > base && inside(b.contours, x, y)) base = b.h;
           if (!base) brailleLoose++;
           dots.push(sc.keep(dot.translate(x, -y, base)));
+          brailleDots.at.push(x, -y);
         }
       if (dots.length) solid = sc.keep(solid.add(sc.keep(Manifold.union(dots))));
     }
@@ -362,6 +370,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       }
     // La pieza se entrega apoyada en la esquina (0,0,0), lista para el laminador.
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) positions[i * 3 + k] -= min[k];
+    for (let i = 0; i < brailleDots.at.length; i++) brailleDots.at[i] -= min[i % 2];
     return {
       positions,
       indices: new Uint32Array(mesh.triVerts),
@@ -373,6 +382,7 @@ export function buildSolid(doc: Doc): SolidResult | null {
       minHeight: minH,
       hidden: hiddenCount(sc, solids, (o, s) => !tapered(o) && o.height >= s.height, env),
       brailleLoose,
+      brailleDots,
     };
   } finally {
     sc.free();
