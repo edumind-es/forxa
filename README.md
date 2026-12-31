@@ -1,25 +1,74 @@
 # Forxa
 
-**Pruébala: <https://forxa.edumind.es>** · [Cómo colaborar](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Informe de precisión](docs/AUDITORIA_2026-11-28.md)
+[![Forxa. Dibuja una pieza. Sácala de la pantalla.](docs/capturas/portada.jpg)](https://forxa.edumind.es)
 
-Diseño para impresora 3D y cortadora láser pensado para el aula (desde 3.º de Primaria).
-Se dibuja una vez, en milímetros reales, y se elige con qué máquina fabricar.
+Una aplicación para que el alumnado, desde 3.º de Primaria, diseñe piezas para la impresora 3D o la cortadora láser.
+Se abre en el navegador de una tableta o un ordenador y no pide cuenta.
 
-- **Local y privado**: es una web estática. Todo el cálculo ocurre en el navegador; no hay
-  servidor de aplicación, cuentas, analítica ni peticiones a terceros (fuentes y librerías van incluidas).
-- **Crea y edita**: figuras básicas, texto con tres tipos de letra (redonda, de cuento y recta), biblioteca de formas (`src/stamps.ts`), dibujo a mano alzada e importación de siluetas SVG.
-- **Varias figuras a la vez**: botón «Elegir varias» (o Mayús + clic, o Ctrl+A) para moverlas, alinearlas, duplicarlas o borrarlas juntas.
-- **Formas 3D**: cada pieza termina por arriba plana, en punta o redonda. Con un círculo salen un cono o media esfera; con un cuadrado, una pirámide. Se imprimen sin soportes.
-- **Braille**: se escribe un texto corriente y Forxa lo pasa a braille (castellano y gallego) con las medidas oficiales de la Comisión Braille Española. En 3D los puntos salen en relieve sobre la pieza; una «chuleta» enseña qué significa cada celda.
-- **Encajes** para piezas de pie (`src/core/joints.ts`): pestaña y ranura en una base, o pie cruzado. Las ranuras salen del grosor del material del proyecto.
-- **Exporta** STL (impresora 3D) y SVG en mm (láser: rojo = corte, negro = grabado; se corta de dentro afuera,
-  los agujeros antes que el borde de su pieza).
-- **Revisión automática** antes de fabricar: tamaño de la máquina, partes demasiado finas, piezas sueltas,
-  trozos que se caen dentro de un agujero y huecos más estrechos que el corte del láser.
-- **Ver mejor** (baja visión): más contraste y líneas más gruesas, y letra, botones y números más grandes. Arranca solo con más contraste si el dispositivo lo pide; la elección va en la dirección de la página (`#ver=contraste+grande`), no en el dispositivo.
-- **Retos guiados** que se comprueban solos. Interfaz en castellano y gallego.
+**[Abrir Forxa](https://forxa.edumind.es)** · [Tus datos](#dónde-están-los-datos) · [Escribir a Luis](mailto:contacto@edumind.es)
 
-## Desarrollo
+## Hacer un llavero con tu nombre
+
+![Se pone un rectángulo, se le hace un agujero, se escribe un nombre encima y el llavero gira en 3D](docs/capturas/llavero.gif)
+
+Pones una placa, le haces un agujero y escribes el nombre. Todo se mide en milímetros reales.
+Al lado ves cómo quedará y si está listo para fabricar.
+
+[Ver el vídeo, 55 segundos](https://t.me/EDUmind_es/192)
+
+## Así es por dentro
+
+| | |
+|---|---|
+| [![Llavero con un nombre en el tablero y su vista en 3D](docs/capturas/llavero.png)](docs/capturas/llavero.png)<br>**Tablero y vista en 3D**<br>Dibujas a la izquierda y ves la pieza a la derecha. | [![Paisaje con una casa, dos árboles, una nube y una luna](docs/capturas/formas.png)](docs/capturas/formas.png)<br>**Figuras y formas**<br>Se juntan, se estiran y cada una tiene su altura. |
+| [![Medalla con una estrella en relieve, dentro de un reto](docs/capturas/medalla.png)](docs/capturas/medalla.png)<br>**Relieve**<br>Dos alturas distintas y la estrella sobresale. | [![Placa con la palabra hola en braille](docs/capturas/braille.png)](docs/capturas/braille.png)<br>**Braille**<br>Escribes un texto y sale en puntos, en castellano o gallego. |
+| [![Árbol de madera y su base con una ranura, para la cortadora láser](docs/capturas/laser.png)](docs/capturas/laser.png)<br>**Cortadora láser**<br>Cortar, grabar y encajar piezas para que se tengan de pie. | [![Lista con los cinco retos guiados](docs/capturas/retos.png)](docs/capturas/retos.png)<br>**Retos**<br>Cinco proyectos por pasos, que se marcan solos. |
+
+Los nombres y los datos de las capturas son inventados.
+
+## Qué más hace
+
+- **Avisa antes de fabricar** si algo no cabe en la máquina, es demasiado fino o se va a quedar suelto.
+- **Deja dibujar a mano** y traer dibujos hechos en otro programa, en formato SVG.
+- **Se ve mejor si hace falta.** Un botón sube el contraste y otro agranda letras, botones y números.
+- **Habla castellano y gallego**, y se cambia con un toque.
+- **Funciona sin conexión** después de abrirla una vez.
+
+## Dónde están los datos
+
+En tu aparato. Forxa no tiene cuentas ni recoge estadísticas de uso, y lo que dibujas no se envía a ningún sitio.
+
+Tampoco se guarda solo: **si cierras sin pulsar «Guardar», el diseño se pierde**. «Guardar» descarga un archivo que puedes abrir otro día o en otro ordenador. Si la pieza lleva el nombre de un niño o una niña, ese archivo también lo lleva: guárdalo donde guardes el resto de su trabajo.
+
+## ¿Qué necesitas?
+
+| Tu caso | Ve aquí |
+|---|---|
+| Quiero probarla ahora | [Ábrela](https://forxa.edumind.es), pulsa «Retos» y empieza por el llavero |
+| Tengo impresora 3D | Descargas un archivo STL y lo abres en el programa de tu impresora |
+| Tengo cortadora láser | Descargas un archivo SVG: lo rojo se corta y lo negro se graba |
+| No tengo ninguna de las dos | Puedes diseñar igual, y llevar el archivo a quien las tenga |
+| Solo tengo el móvil | En una pantalla tan pequeña se trabaja mal. Usa tableta u ordenador |
+| Es mi primera pieza | Pon las medidas de tu máquina en «Máquinas» y haz antes una prueba pequeña |
+| Voy a usar el braille | Pide a una persona que lo lea que revise la pieza. Esa comprobación está pendiente |
+| Algo falla o no se entiende | [Cuéntalo aquí](https://github.com/edumind-es/forxa/issues), sin datos de alumnado |
+
+## ¿Puedo usarla y cambiarla?
+
+Sí. Es gratuita y libre: puedes usarla, copiarla, estudiarla y modificarla. Si publicas tu versión, tiene que seguir siendo libre y citar su origen. La licencia es doble, AGPL-3.0 o posterior o EUPL-1.2, [a tu elección](LICENSE).
+
+El nombre EDUmind® es marca registrada y [no va incluido](TRADEMARKS.md).
+
+Forxa es un proyecto personal, no un producto oficial de ninguna administración.
+
+**EDUmind® · Luis Vilela Acuña**
+
+<details>
+<summary><b>Para quien programa</b></summary>
+
+Web estática con Preact, Vite, manifold-3d (WASM) y three.js. Sin servidor de aplicación ni peticiones a terceros: fuentes y librerías van dentro.
+
+### Desarrollo
 
 ```sh
 npm install
@@ -31,7 +80,7 @@ npm run smoke    # compila y hace un reto completo en un navegador sin pantalla
 `npm run smoke` necesita Chromium (`npx playwright install chromium`). En máquinas sin sus
 librerías de sistema, ver `scripts/env.sh`.
 
-## Despliegue
+### Despliegue
 
 ```sh
 npm run build
@@ -41,7 +90,7 @@ Copiar la carpeta `dist/` al servidor web (nginx, Caddy, Apache…). Funciona en
 ruta sin configuración. El servidor debe servir `.wasm` como `application/wasm`
 (nginx y Caddy lo hacen por defecto).
 
-## Estructura
+### Estructura
 
 - `src/core/` — modelo, figuras, motor (manifold-3d), exportadores y revisiones. Sin interfaz; probado en `test/`.
 - `src/ui/` — interfaz (Preact).
@@ -50,12 +99,15 @@ ruta sin configuración. El servidor debe servir `.wasm` como `application/wasm`
 Las medidas por defecto de las máquinas (220 × 220 × 250 mm y 500 × 390 mm) se cambian en
 «Máquinas» y están en `src/core/types.ts`.
 
-## Licencia
+### Documentos
 
-Código: AGPL-3.0-or-later o EUPL-1.2, a tu elección (ver `LICENSE`, `NOTICE` y `TRADEMARKS.md`).
-Librerías y fuentes incluidas (MIT, Apache-2.0 y SIL OFL 1.1): `public/licencias.txt`.
-La marca EDUmind® no se cede con el código: ver `TRADEMARKS.md`.
+| Documento | Para qué |
+|---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Cómo colaborar |
+| [Informe de precisión](docs/AUDITORIA_2026-11-28.md) | Cuánto se parece lo fabricado a lo diseñado, y cómo calibrar |
+| [DESPLIEGUE.md](docs/DESPLIEGUE.md) | Instalación en un servidor |
+| [SECURITY.md](SECURITY.md) | Cómo avisar de un fallo de seguridad |
+| [NOTICE](NOTICE) y [licencias.txt](public/licencias.txt) | Librerías y fuentes incluidas |
+| [CLAUDE.md](CLAUDE.md) | Contexto técnico y lo que falta por verificar |
 
-Por Luis Vilela Acuña — maestro de Educación Física.
-
-EDUMIND® · LUIS VILELA ACUÑA
+</details>
