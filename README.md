@@ -57,7 +57,7 @@ Tampoco se guarda solo: **si cierras sin pulsar «Guardar», el diseño se pierd
 
 Sí. Es gratuita y libre: puedes usarla, copiarla, estudiarla y modificarla. Si publicas tu versión, tiene que seguir siendo libre y citar su origen. La licencia es doble, AGPL-3.0 o posterior o EUPL-1.2, [a tu elección](LICENSE).
 
-El nombre EDUmind® es marca registrada y [no va incluido](TRADEMARKS.md).
+El nombre y el logo EDUmind® son una marca registrada: [qué puedes hacer con ellos](TRADEMARKS.md).
 
 Forxa es un proyecto personal, no un producto oficial de ninguna administración.
 
