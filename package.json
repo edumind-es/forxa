@@ -15,11 +15,11 @@
     "smoke": "vite build && node scripts/smoke.mjs && node scripts/smoke2.mjs && node scripts/smoke3.mjs"
   },
   "dependencies": {
-    "@fontsource/fraunces": "^5.3.0",
-    "@fontsource/fredoka": "^5.3.0",
-    "@fontsource/space-grotesk": "^5.3.0",
+    "@fontsource/fraunces": "^6.0.2",
+    "@fontsource/fredoka": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.1",
     "@preact/signals": "^2.12.0",
-    "manifold-3d": "^3.5.5",
+    "manifold-3d": "^4.0.0",
     "opentype.js": "^2.0.2",
     "preact": "^11.3.0",
     "three": "^0.188.0"
